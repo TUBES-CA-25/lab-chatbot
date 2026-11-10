@@ -1,0 +1,114 @@
+name: Deploy Chatbot ICLabs to Production
+
+# Deploy otomatis setiap push ke branch `production`.
+# Alur kerja: kembangkan di `main` -> merge/push ke `production` saat siap rilis.
+on:
+  push:
+    branches:
+      - production
+  workflow_dispatch: {}   # bisa dijalankan manual dari tab Actions
+
+concurrency:
+  group: deploy-chatbot-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install & Test
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.KEY }}
+          port: ${{ secrets.PORT }}
+          script_stop: true
+          script: |
+            cd /var/www/iclabs.fikom.umi.ac.id/s/chatbot
+
+            # 1. Tarik pembaruan dari branch production
+            #    (file yang di-ignore git seperti .env, data/, logs/ tidak tersentuh)
+            git fetch origin production
+            git reset --hard origin/production
+
+            # 2. Pasang dependensi Python di virtualenv
+            .venv/bin/pip install --quiet --upgrade pip
+            .venv/bin/pip install --quiet -r requirements.txt
+
+            # 3. Pastikan folder runtime ada dan bisa ditulis service
+            mkdir -p data logs
+            chmod 640 .env 2>/dev/null || true
+
+            # 4. Restart service (butuh sudoers NOPASSWD, lihat docs/deploy.md)
+            sudo systemctl restart iclabs-chatbot
+
+            # 5. Health check: gagal = workflow merah + notifikasi gagal
+            for i in $(seq 1 15); do
+              if curl -fsS http://127.0.0.1:8010/api/health > /dev/null; then
+                echo "Health check OK"; exit 0
+              fi
+              sleep 2
+            done
+            echo "Health check GAGAL"; sudo journalctl -u iclabs-chatbot -n 50 --no-pager; exit 1
+
+  notify:
+    needs: [test, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram Notification
+        env:
+          RESULT: ${{ needs.deploy.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          AUTHOR_NAME: ${{ github.event.head_commit.author.name }}
+          MERGED_BY: ${{ github.actor }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          [ -z "$TELEGRAM_BOT_TOKEN" ] && { echo "Telegram belum dikonfigurasi, lewati"; exit 0; }
+
+          CLEAN_MSG=$(echo "$COMMIT_MSG" | head -n 1 | sed 's/[<>&]//g')
+          FINAL_AUTHOR="${AUTHOR_NAME:-$MERGED_BY}"
+
+          if [ "$RESULT" = "success" ]; then
+            TITLE="🚀 <b>Chatbot ICLabs [PRODUCTION] Berhasil!</b>"
+            STATUS="✅ Berhasil di-deploy, health check OK."
+          else
+            TITLE="❌ <b>Chatbot ICLabs [PRODUCTION] GAGAL!</b>"
+            STATUS="Test: ${TEST_RESULT}, Deploy: ${RESULT}. Lihat log: ${RUN_URL}"
+          fi
+
+          MESSAGE="${TITLE}%0A%0A"
+          MESSAGE+="<b>Branch:</b> <code>production</code>%0A"
+          MESSAGE+="<b>Commit:</b> <code>${COMMIT_SHA:0:7}</code>%0A"
+          MESSAGE+="<b>Author:</b> ${FINAL_AUTHOR}%0A"
+          MESSAGE+="<b>Pemicu:</b> ${MERGED_BY}%0A"
+          MESSAGE+="<b>Pesan:</b> ${CLEAN_MSG}%0A"
+          MESSAGE+="<b>Status:</b> ${STATUS}"
+
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "text=${MESSAGE}" \
+            -d "parse_mode=HTML" > /dev/null

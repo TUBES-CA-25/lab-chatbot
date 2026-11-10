@@ -24,6 +24,25 @@ def test_index_serves_frontend(client):
     assert client.get("/static/script.js").status_code == 200
 
 
+def test_view_uses_relative_paths(client):
+    # Wajib relatif agar tetap jalan di sub-path https://iclabs.fikom.umi.ac.id/chatbot/
+    html = client.get("/").text
+    assert 'href="static/style.css"' in html and 'src="static/script.js"' in html
+    assert 'const API_BASE = "api";' in client.get("/static/script.js").text
+
+
+def test_works_behind_proxy_sub_path():
+    """
+    Produksi: Apache meneruskan /chatbot/... ke uvicorn (prefix dibuang) dan uvicorn
+    dijalankan dengan --root-path /chatbot. Endpoint tetap jalan dan /docs memakai prefix.
+    """
+    rate_limiter.reset()
+    with TestClient(app, root_path="/chatbot") as c:
+        assert c.get("/api/health").status_code == 200
+        assert c.post("/api/chat", json={"message": "halo"}).json()["category"] == "greeting"
+        assert "/chatbot/openapi.json" in c.get("/docs").text
+
+
 def test_chat_creates_session_and_history(client):
     res = client.post("/api/chat", json={"message": "jam berapa lab buka?"})
     assert res.status_code == 200

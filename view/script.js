@@ -1,6 +1,8 @@
-// Alamat backend. "/api" = server yang sama. Jika frontend dipisah nanti,
-// cukup ganti ini, mis. "http://localhost:8000/api".
-const API_BASE = "/api";
+// Alamat backend. "api" (relatif, tanpa "/" di depan) mengikuti lokasi halaman,
+// sehingga tetap benar saat di-deploy di sub-path, mis. https://iclabs.fikom.umi.ac.id/chatbot/
+// -> https://iclabs.fikom.umi.ac.id/chatbot/api/chat. Jika frontend dipisah nanti,
+// ganti dengan URL lengkap, mis. "https://iclabs.fikom.umi.ac.id/chatbot/api".
+const API_BASE = "api";
 
 // Session id diberikan server di response /chat, disimpan di browser,
 // lalu dikirim lagi lewat header X-Session-ID agar riwayat tersambung.

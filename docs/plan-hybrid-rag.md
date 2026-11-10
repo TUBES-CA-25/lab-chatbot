@@ -160,7 +160,7 @@ Guardrail setelah LLM menjawab:
 
 | Fase | Isi | Hasil |
 |---|---|---|
-| **0. Persiapan** | Kumpulkan 50–100 pertanyaan nyata dan jawaban yang benar, termasuk yang sekarang gagal → `tests/eval/questions.yaml` | Tolok ukur sebelum dan sesudah |
+| **0. Persiapan** | Kumpulkan 50–100 pertanyaan nyata dan jawaban yang benar, termasuk yang sekarang gagal → `tests/eval/questions.yaml`. Sumbernya log pertanyaan ([plan-pengumpulan-pertanyaan.md](plan-pengumpulan-pertanyaan.md)) | Tolok ukur sebelum dan sesudah |
 | **1. Fondasi** | Chunking + retriever BM25 + `FakeProvider` + router (hanya untuk `None`) + field `source` | Alur hybrid lengkap tanpa biaya, bisa dites |
 | **2. LLM nyata** | Provider terpilih + prompt + guardrail validasi angka + timeout dan fallback + batas harian | Fitur aktif dengan `LLM_ENABLED=True` |
 | **3. Evaluasi** | Jalankan set evaluasi; ukur akurasi, tingkat halusinasi, latensi, biaya; sesuaikan prompt dan top-k | Laporan perbandingan rule vs hybrid |
@@ -194,8 +194,10 @@ Guardrail setelah LLM menjawab:
 3. **Data yang boleh dikirim ke layanan LLM eksternal:** konteks berisi nama dosen dan asisten
    (sudah publik di website). Perlu dipastikan apakah boleh dikirim ke pihak ketiga, atau
    nama disamarkan dulu.
-4. **Pencatatan pertanyaan:** apakah pertanyaan user boleh disimpan untuk evaluasi, dan
-   berapa lama.
+4. ~~**Pencatatan pertanyaan:** apakah pertanyaan user boleh disimpan untuk evaluasi, dan
+   berapa lama.~~ **Disetujui 11 November 2026.** Rinciannya ada di
+   [plan-pengumpulan-pertanyaan.md](plan-pengumpulan-pertanyaan.md). Data pertanyaan hanya
+   dipakai internal dan tidak dikirim ke layanan LLM eksternal.
 
 ## 9. Risiko
 

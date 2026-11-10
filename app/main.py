@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.config import VIEW_DIR, settings
+from app.core.config import APP_VERSION, VIEW_DIR, settings
 from app.core.logger import logger
 from app.api.routes import chat, health
 from app.schemas.common import ErrorResponse
@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Chatbot ICLABS API",
     description="Backend chatbot informasi Lab ICLABS FIKOM UMI. Data bersumber dari API ICLabs.",
-    version="2.1.0",
+    version=APP_VERSION,
     lifespan=lifespan,
     responses={
         422: {"model": ErrorResponse, "description": "Input tidak valid"},

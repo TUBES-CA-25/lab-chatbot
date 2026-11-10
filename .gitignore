@@ -50,3 +50,6 @@ logs/
 # Hasil sync API ICLabs (dibuat otomatis saat server jalan / python -m app.services.sync)
 data/knowledge_base.json
 data/*.tmp
+
+# Log pertanyaan pengguna (data evaluasi, jangan di-commit)
+data/questions/

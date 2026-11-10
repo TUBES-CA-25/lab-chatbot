@@ -257,7 +257,7 @@ def _dokumen(user_input: str) -> str:
         if rows:
             parts.append(f"{DOKUMEN_JENIS[jenis][0]}:\n" + "\n".join(_dokumen_line(d) for d in rows))
     if not parts:
-        return "Dokumen yang Anda cari belum tersedia."
+        return "Maaf, dokumen yang Anda cari belum tersedia."
     return "\n\n".join(parts)
 
 
@@ -270,6 +270,14 @@ HANDLERS = {
     "pimpinan": _pimpinan,
     "dokumen": _dokumen,
 }
+
+
+def is_answered(category: str | None, response: str) -> bool:
+    """
+    Untuk statistik log pertanyaan: False jika bot tidak paham, data belum tersinkron,
+    atau terjadi error. Semua jawaban "gagal" diawali "Maaf".
+    """
+    return category is not None and not response.startswith(("Maaf", "Error:"))
 
 
 def generate_response(category: str | None, user_input: str) -> str:

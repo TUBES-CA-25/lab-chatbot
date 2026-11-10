@@ -10,6 +10,9 @@ jadi jawaban chatbot selalu mengikuti data terbaru di sistem ICLabs.
 - **Backend:** FastAPI (Python 3.12)
 - **Pemahaman pertanyaan:** rule-based (keyword, imbuhan bahasa Indonesia, toleransi typo dengan RapidFuzz)
 - **Tampilan:** halaman HTML/JS sederhana di folder `view/`, disajikan oleh backend
+- **Produksi:** `https://iclabs.fikom.umi.ac.id/chatbot/`, panduan di [docs/deploy.md](docs/deploy.md)
+- **Pengumpulan pertanyaan:** pertanyaan disimpan tanpa identitas sebagai data evaluasi, lihat
+  [docs/plan-pengumpulan-pertanyaan.md](docs/plan-pengumpulan-pertanyaan.md)
 - **Rencana pengembangan:** mode hybrid dengan LLM, lihat [docs/plan-hybrid-rag.md](docs/plan-hybrid-rag.md)
 
 ---
@@ -99,15 +102,20 @@ lab-chatbot/
 │   │   ├── knowledge_base.py    # memuat data ke memori
 │   │   ├── matcher.py           # menentukan kategori pertanyaan
 │   │   ├── entities.py          # mengenali hari, nama lab, mata kuliah
-│   │   └── responder.py         # menyusun teks jawaban
+│   │   ├── responder.py         # menyusun teks jawaban
+│   │   └── privacy.py           # penyamaran NIM/HP/email, hash session id
 │   └── storage/
-│       └── conversation.py      # riwayat percakapan (in-memory)
+│       ├── conversation.py      # riwayat percakapan (in-memory)
+│       └── question_log.py      # log pertanyaan tersamarkan (JSONL bulanan)
 ├── data/
 │   ├── knowledge_base.json      # hasil sync, dibuat otomatis dan tidak di-commit
-│   └── manual.json              # data yang tidak ada di API (aturan pakaian)
+│   ├── manual.json              # data yang tidak ada di API (aturan pakaian)
+│   └── questions/               # log pertanyaan, dibuat otomatis dan tidak di-commit
 ├── view/                        # tampilan sederhana (index.html, script.js, style.css)
 ├── tests/                       # pytest; memakai data fixture dan API palsu
-├── docs/                        # dokumen perencanaan
+├── deploy/                      # systemd service + konfigurasi Apache
+├── .github/workflows/deploy.yml # deploy otomatis saat push ke branch production
+├── docs/                        # panduan deploy & dokumen perencanaan
 ├── .env.example
 ├── requirements.txt
 └── requirements-dev.txt
@@ -259,8 +267,25 @@ dan contohnya di [.env.example](.env.example).
 | `MAX_HISTORY` | `100` | Jumlah riwayat per sesi |
 | `RATE_LIMIT`, `MAX_REQUESTS` | `True`, `30` | Batas request per menit per IP |
 | `LOG_LEVEL`, `LOG_DIR`, `LOG_FILE` | `INFO`, `logs`, `chatbot.log` | Logging (file dirotasi per 5 MB) |
+| `QUESTION_LOG_ENABLED` | `True` | Simpan pertanyaan (tersamarkan) ke `data/questions/` |
+| `QUESTION_LOG_RETENTION_DAYS` | `180` | Masa simpan log pertanyaan |
+| `QUESTION_LOG_SALT` | (kosong) | **Wajib diisi di produksi**; dipakai untuk hash session id |
 
-> Untuk produksi, jangan jalankan dengan `--reload` atau `DEBUG=True`.
+> Untuk produksi, jangan jalankan dengan `--reload` atau `DEBUG=True`. Lihat [docs/deploy.md](docs/deploy.md).
+
+---
+
+## Privasi dan log pertanyaan
+
+Setiap pertanyaan disimpan ke `data/questions/YYYY-MM.jsonl` untuk menemukan pertanyaan yang
+belum bisa dijawab dan menyusun data evaluasi. Data ini tidak di-commit ke git.
+
+- NIM, nomor HP, dan email di dalam pertanyaan **disamarkan** sebelum disimpan
+  (`[NIM]`, `[HP]`, `[EMAIL]`), lihat [app/services/privacy.py](app/services/privacy.py).
+- Session id disimpan sebagai **hash**, sedangkan IP dan jawaban bot tidak disimpan.
+- **Log aplikasi** (`logs/chatbot.log`) tidak memuat teks pertanyaan maupun session id asli.
+- File yang lebih lama dari masa simpan dihapus otomatis.
+- Tampilan menampilkan pemberitahuan bahwa pertanyaan disimpan tanpa identitas.
 
 ---
 

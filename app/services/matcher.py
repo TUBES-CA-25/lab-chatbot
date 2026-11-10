@@ -176,7 +176,7 @@ def match_category(user_input: str) -> str | None:
 
         scores = score_categories(user_input)
         best_score = max(scores.values(), default=0)
-        logger.debug(f"Match scores - Input: '{user_input}', Scores: {scores}")
+        logger.debug(f"Match scores: {scores}")  # teks pertanyaan sengaja tidak dicatat (privasi)
 
         if best_score > 0:
             winners = [cat for cat, s in scores.items() if s == best_score]

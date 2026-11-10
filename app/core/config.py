@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # folder proyek (lab-chabot/)
 VIEW_DIR = BASE_DIR / "view"                    # tampilan sederhana yang disajikan backend
+APP_VERSION = "2.2.0"
 
 
 class Settings(BaseSettings):
@@ -48,6 +49,16 @@ class Settings(BaseSettings):
     # Rate limiting
     rate_limit: bool = True
     max_requests: int = 30  # per menit per IP
+
+    # Pengumpulan pertanyaan (docs/plan-pengumpulan-pertanyaan.md)
+    question_log_enabled: bool = True
+    question_log_dir: str = "data/questions"
+    question_log_retention_days: int = 180
+    question_log_salt: str = ""  # wajib diisi di produksi; kosong = salt acak per proses
+
+    @property
+    def question_log_path(self) -> Path:
+        return BASE_DIR / self.question_log_dir
 
     @property
     def cors_origin_list(self) -> list[str]:

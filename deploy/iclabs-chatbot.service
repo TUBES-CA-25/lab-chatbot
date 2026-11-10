@@ -1,0 +1,40 @@
+# systemd service untuk Chatbot ICLabs
+# Pasang:  sudo cp deploy/iclabs-chatbot.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now iclabs-chatbot
+# Panduan lengkap: docs/deploy.md
+
+[Unit]
+Description=Chatbot ICLabs FIKOM UMI (FastAPI/uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=labfikom
+Group=www-data
+WorkingDirectory=/var/www/iclabs.fikom.umi.ac.id/s/chatbot
+
+# --workers 1      : riwayat chat, rate limit, dan sync disimpan di memori proses
+#                    -> wajib satu worker agar tidak terpecah / sync dobel
+# --root-path      : aplikasi diakses lewat https://iclabs.fikom.umi.ac.id/chatbot/
+# --proxy-headers  : baca IP asli pengguna dari X-Forwarded-For yang dikirim Apache;
+#                    tanpa ini semua pengguna terlihat 127.0.0.1 dan rate limit berlaku bersama
+ExecStart=/var/www/iclabs.fikom.umi.ac.id/s/chatbot/.venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 --port 8010 \
+    --workers 1 \
+    --root-path /chatbot \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 \
+    --no-server-header
+
+Restart=on-failure
+RestartSec=5
+
+# Pengamanan dasar
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/www/iclabs.fikom.umi.ac.id/s/chatbot/data /var/www/iclabs.fikom.umi.ac.id/s/chatbot/logs
+
+[Install]
+WantedBy=multi-user.target

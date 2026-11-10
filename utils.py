@@ -1,79 +1,156 @@
 import json
-import re
-import logging
-from fuzzywuzzy import fuzz
-from logger_config import logger
-from config import MIN_CONFIDENCE_SCORE, MAX_INPUT_LENGTH, KB_FILE
 import os
+import re
 
-# Load knowledge base dengan error handling yang lebih baik
+from rapidfuzz import fuzz
+
+from config import FUZZY_THRESHOLD, MAX_INPUT_LENGTH, KB_FILE
+from logger_config import logger
+
+# Knowledge base dimuat saat startup
 KB = {}
 
-def load_knowledge_base():
+
+def load_knowledge_base(path=KB_FILE):
     """Load knowledge base dari file JSON dengan validasi"""
     global KB
     try:
-        if not os.path.exists(KB_FILE):
-            logger.error(f"Knowledge base file tidak ditemukan: {KB_FILE}")
+        if not os.path.exists(path):
+            logger.error(f"Knowledge base file tidak ditemukan: {path}")
             KB = {}
             return False
-        
-        with open(KB_FILE, 'r', encoding='utf-8') as f:
-            KB = json.load(f)
-        
-        # Validasi struktur KB
-        if not isinstance(KB, dict):
+
+        with open(path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+
+        if not isinstance(data, dict):
             logger.error("Knowledge base harus berupa dictionary")
             KB = {}
             return False
-        
+
+        KB = data
         logger.info(f"Knowledge base berhasil dimuat dengan {len(KB)} kategori")
         return True
-    
-    except json.JSONDecodeError as e:
-        logger.error(f"JSON decode error saat membaca KB: {str(e)}")
-        KB = {}
-        return False
-    except Exception as e:
-        logger.error(f"Error membaca knowledge base: {str(e)}")
-        KB = {}
-        return False
 
-# Load KB saat startup
+    except json.JSONDecodeError as e:
+        logger.error(f"JSON decode error saat membaca KB: {e}")
+    except Exception as e:
+        logger.error(f"Error membaca knowledge base: {e}")
+    KB = {}
+    return False
+
+
 load_knowledge_base()
-    
+
+# Keyword per kategori topik. Hindari kata umum seperti "berapa", "apa", "bisa"
+# karena muncul di pertanyaan kategori mana pun.
 KEYWORDS = {
-    "jadwal": ["jadwal", "buka", "tutup", "istirahat", "hari kerja", "jam", "berapa"],
-    "aturan": ["aturan", "sanksi", "syarat", "peraturan", "dilarang", "boleh"],
-    "spesifikasi": ["spesifikasi", "pc", "komputer", "software", "hardware", "mysql", "sistem"],
-    "greeting": ["halo", "hai", "hallo", "selamat", "pagi", "siang", "sore", "assalamualaikum", "terima kasih", "makasih", "oke", "ok"]
+    "jadwal": [
+        "jadwal", "buka", "tutup", "istirahat", "hari kerja", "jam", "waktu",
+        "kapan", "operasional", "libur",
+    ],
+    "aturan": [
+        "aturan", "peraturan", "tata tertib", "sanksi", "hukuman", "syarat",
+        "dilarang", "larangan", "boleh", "makan", "minum", "rambut", "pakaian",
+    ],
+    "spesifikasi": [
+        "spesifikasi", "spek", "spec", "pc", "komputer", "software", "aplikasi",
+        "hardware", "processor", "prosesor", "cpu", "ram", "memori", "os",
+        "windows", "jumlah", "python", "java", "mysql", "vscode",
+    ],
 }
 
+GREETING_WORDS = {
+    "halo", "hai", "hallo", "hello", "hi", "hey", "selamat", "pagi", "siang",
+    "sore", "malam", "assalamualaikum", "makasih", "thanks", "oke", "ok",
+}
+GREETING_PHRASES = ("terima kasih",)
+
+# Kata pendek tidak dicocokkan secara fuzzy agar "bukan" tidak dianggap typo "buka", dsb.
+MIN_FUZZY_LEN = 5
+
+# Imbuhan umum bahasa Indonesia, agar "dibuka", "sanksinya", "makanan" tetap cocok
+# tetapi "bukan" (buka + n) tidak.
+PREFIXES = ("", "di", "ter", "me", "mem", "men", "ber", "per", "ke", "se")
+SUFFIXES = ("", "nya", "kah", "lah", "an", "kan", "i")
+
+
+def _is_affixed(token, keyword):
+    """True jika token = imbuhan_depan + keyword + imbuhan_belakang"""
+    idx = token.find(keyword)
+    if idx < 0:
+        return False
+    return token[:idx] in PREFIXES and token[idx + len(keyword):] in SUFFIXES
+
+
 def extract_keywords(text):
-    """Extract kata-kata dari teks dengan validasi"""
+    """Pecah teks menjadi token huruf kecil"""
     if not text or not isinstance(text, str):
         return []
-    return re.findall(r'\b\w+\b', text.lower())
+    return re.findall(r'\w+', text.lower())
+
 
 def validate_input(user_input):
-    """Validasi input user"""
-    if not user_input:
+    """Validasi input user. Mengembalikan (valid, pesan_error)."""
+    if not isinstance(user_input, str) or not user_input:
         return False, "Input kosong"
-    
+
     if len(user_input) > MAX_INPUT_LENGTH:
         return False, f"Input terlalu panjang (maks {MAX_INPUT_LENGTH} karakter)"
-    
-    # Check jika input hanya whitespace
+
     if not user_input.strip():
         return False, "Input hanya whitespace"
-    
+
     return True, None
+
+
+def _keyword_score(keyword, tokens, text):
+    """
+    Skor kecocokan satu keyword terhadap input:
+    1.0 = cocok persis / kata turunan (mis. "sanksinya", "dibuka")
+    0.8 = mirip (typo, mis. "jadwl")
+    0   = tidak cocok
+    """
+    if " " in keyword:  # frasa, mis. "hari kerja"
+        return 1.0 if keyword in text else 0.0
+
+    best = 0.0
+    for token in tokens:
+        if token == keyword:
+            return 1.0
+        if len(keyword) >= 3 and _is_affixed(token, keyword):  # sanksinya, dibuka, komputernya
+            return 1.0
+        if (len(keyword) >= MIN_FUZZY_LEN and len(token) >= MIN_FUZZY_LEN
+                and fuzz.ratio(token, keyword) >= FUZZY_THRESHOLD):
+            best = 0.8  # kemungkinan typo, mis. "jadwl"
+    return best
+
+
+def score_categories(user_input):
+    """Hitung skor tiap kategori topik berdasarkan jumlah keyword yang cocok"""
+    text = user_input.lower().strip()
+    tokens = extract_keywords(text)
+    return {
+        cat: sum(_keyword_score(kw, tokens, text) for kw in words)
+        for cat, words in KEYWORDS.items()
+    }
+
+
+def is_greeting(user_input):
+    text = user_input.lower()
+    if any(p in text for p in GREETING_PHRASES):
+        return True
+    return any(t in GREETING_WORDS for t in extract_keywords(text))
+
 
 def match_category(user_input):
     """
-    Mencocokkan input user dengan kategori menggunakan pendekatan token-based.
-    - Gunakan token_set_ratio per keyword, ambil skor terbaik per kategori.
-    - Tangani sapaan/short-input sebagai kategori khusus atau ambiguous.
+    Mencocokkan input user dengan kategori.
+    - Kategori topik dipilih berdasarkan jumlah keyword yang cocok (bukan skor maksimum),
+      sehingga kalimat dengan beberapa petunjuk lebih akurat.
+    - Jika dua kategori seri, dianggap ambigu (None) daripada menebak.
+    - Sapaan hanya dipakai bila tidak ada topik yang cocok, jadi
+      "Selamat pagi, jam berapa lab buka?" tetap dijawab jadwalnya.
     """
     try:
         is_valid, error_msg = validate_input(user_input)
@@ -81,173 +158,105 @@ def match_category(user_input):
             logger.warning(f"Invalid input: {error_msg}")
             return None
 
-        user_input_lower = user_input.lower().strip()
+        scores = score_categories(user_input)
+        best_score = max(scores.values(), default=0)
+        logger.debug(f"Match scores - Input: '{user_input}', Scores: {scores}")
 
-        # Jika sapaan eksplisit, langsung kembalikan 'greeting'
-        if re.search(r"\b(halo|hai|hallo|selamat|pagi|siang|sore|assalamualaikum|makasih|terima kasih)\b", user_input_lower):
-            return "greeting"
-
-        best_score = 0
-        best_cat = None
-
-        for cat, words in KEYWORDS.items():
-            if not words or not isinstance(words, list):
-                continue
-
-            # Hitung skor terbaik terhadap semua kata kunci kategori
-            scores = [fuzz.token_set_ratio(user_input_lower, kw) for kw in words]
-            if not scores:
-                continue
-            cat_best = max(scores)
-
-            if cat_best > best_score:
-                best_score = cat_best
-                best_cat = cat
-
-        logger.debug(f"Match result - Input: '{user_input}', Category: {best_cat}, Score: {best_score}")
-
-        # Penanganan input pendek / ambiguous: untuk input sangat pendek, butuh threshold lebih tinggi
-        if len(user_input_lower) <= 4 and best_score < max(80, MIN_CONFIDENCE_SCORE):
-            logger.debug("Short input with low confidence -> treat as ambiguous")
+        if best_score > 0:
+            winners = [cat for cat, s in scores.items() if s == best_score]
+            if len(winners) == 1:
+                return winners[0]
+            logger.debug(f"Ambiguous input, tie between {winners}")
             return None
 
-        # Single-token safeguard: jika user hanya satu kata, pastikan kecocokan sangat kuat
-        tokens = extract_keywords(user_input_lower)
-        if tokens and len(tokens) == 1 and best_cat is not None:
-            kw_list = KEYWORDS.get(best_cat, [])
-            token = tokens[0]
-            strong = False
-            for kw in kw_list:
-                # Accept if exact match or high similarity
-                if token == kw or token in kw or kw in token:
-                    strong = True
-                    break
-                if fuzz.token_set_ratio(token, kw) >= 90:
-                    strong = True
-                    break
-            if not strong:
-                logger.debug(f"Single-token '{token}' not strongly matching category '{best_cat}' -> ambiguous")
-                return None
+        if is_greeting(user_input):
+            return "greeting"
 
-        return best_cat if best_score >= MIN_CONFIDENCE_SCORE else None
+        return None
     except Exception as e:
-        logger.error(f"Error dalam match_category: {str(e)}")
+        logger.error(f"Error dalam match_category: {e}")
         return None
 
+
 def get_suggestion():
-    """Memberikan saran kategori yang tersedia"""
-    try:
-        categories = list(KEYWORDS.keys())
-        if not categories:
-            return "Maaf, tidak ada kategori yang tersedia."
-        return f"Kategori yang tersedia: {', '.join(categories)}"
-    except Exception as e:
-        logger.error(f"Error dalam get_suggestion: {str(e)}")
-        return "Maaf, terjadi kesalahan saat mengambil saran kategori."
+    """Memberikan saran pertanyaan yang bisa diajukan"""
+    return "Coba tanyakan tentang: jadwal lab, aturan lab, atau spesifikasi PC."
+
 
 def safe_get(d, *keys, default=None):
     """Safely get nested dictionary values"""
-    if not isinstance(d, dict):
-        return default
-    
     current = d
     for key in keys:
         if not isinstance(current, dict) or key not in current:
             return default
         current = current[key]
-    
     return current
 
+
+NO_INFO = "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
+
+
+def _bullets(items):
+    return "\n".join(f"• {x}" for x in items if x)
+
+
 def generate_response(category, user_input):
-    """
-    Generate response berdasarkan kategori.
-    Dengan error handling yang comprehensive.
-    """
+    """Generate response berdasarkan kategori"""
     try:
         is_valid, error_msg = validate_input(user_input)
         if not is_valid:
             return f"Error: {error_msg}"
-        
+
         if not category:
-            suggestions = get_suggestion()
-            return f"Maaf, saya tidak paham pertanyaan Anda. {suggestions}"
+            return f"Maaf, saya tidak paham pertanyaan Anda. {get_suggestion()}"
+
+        if category == "greeting":
+            return ("Halo! Saya asisten Lab ICLABS. Anda bisa menanyakan: "
+                    "'jam buka', 'aturan lab', atau 'spesifikasi PC'. Ada yang ingin ditanyakan?")
 
         if not KB:
             logger.warning("Knowledge base kosong")
-            return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
+            return NO_INFO
 
         if category == "jadwal":
-            jadwal_data = safe_get(KB, "jadwal")
-            if not jadwal_data:
+            jadwal = safe_get(KB, "jadwal")
+            if not isinstance(jadwal, dict):
                 logger.warning("Data jadwal tidak ditemukan")
-                return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
-            
-            try:
-                hari_kerja = jadwal_data.get("hari_kerja", "tidak tersedia")
-                jam_buka = jadwal_data.get("jam_buka", "tidak tersedia")
-                jam_tutup = jadwal_data.get("jam_tutup", "tidak tersedia")
-                istirahat = jadwal_data.get("istirahat", "tidak tersedia")
-                return f"Lab buka {hari_kerja} pukul {jam_buka} - {jam_tutup} (istirahat {istirahat})."
-            except Exception as e:
-                logger.error(f"Error processing jadwal: {str(e)}")
-                return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
+                return NO_INFO
+            return (f"Lab buka {jadwal.get('hari_kerja', 'tidak tersedia')} "
+                    f"pukul {jadwal.get('jam_buka', '?')} - {jadwal.get('jam_tutup', '?')} "
+                    f"(istirahat {jadwal.get('istirahat', 'tidak tersedia')}).")
 
-        elif category == "aturan":
-            aturan_data = safe_get(KB, "aturan")
-            if not aturan_data:
+        if category == "aturan":
+            aturan = safe_get(KB, "aturan")
+            if not isinstance(aturan, dict):
                 logger.warning("Data aturan tidak ditemukan")
-                return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
-            
-            try:
-                if "sanksi" in user_input.lower():
-                    sanksi = aturan_data.get("sanksi", [])
-                    if not sanksi or not isinstance(sanksi, list):
-                        return "Maaf, saya tidak memiliki informasi tentang sanksi."
-                    s = "\n".join(f"• {x}" for x in sanksi if x)
-                    return f"Sanksi:\n{s}" if s else "Maaf, data sanksi tidak tersedia."
-                else:
-                    syarat = aturan_data.get("syarat", [])
-                    if not syarat or not isinstance(syarat, list):
-                        return "Maaf, saya tidak memiliki informasi tentang aturan."
-                    s = "\n".join(f"• {x}" for x in syarat if x)
-                    return f"Aturan lab:\n{s}" if s else "Maaf, data aturan tidak tersedia."
-            except Exception as e:
-                logger.error(f"Error processing aturan: {str(e)}")
-                return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
+                return NO_INFO
 
-        elif category == "spesifikasi":
-            spesifikasi_data = safe_get(KB, "spesifikasi")
-            if not spesifikasi_data:
-                logger.warning("Data spesifikasi tidak ditemukan")
-                return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
-            
-            try:
-                pc_data = spesifikasi_data.get("pc", {})
-                software_list = spesifikasi_data.get("software", [])
-                
-                if not pc_data or not software_list:
-                    return "Maaf, data spesifikasi tidak lengkap."
-                
-                jumlah = pc_data.get("jumlah", "tidak tersedia")
-                processor = pc_data.get("processor", "tidak tersedia")
-                ram = pc_data.get("ram", "tidak tersedia")
-                os = pc_data.get("os", "tidak tersedia")
-                sw = ", ".join(software_list) if isinstance(software_list, list) else "tidak tersedia"
-                
-                return f"Spesifikasi: {jumlah} PC, {processor}, RAM {ram}, {os}. Software: {sw}"
-            except Exception as e:
-                logger.error(f"Error processing spesifikasi: {str(e)}")
-                return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
-        
-        elif category == "greeting":
-            # Simple friendly replies for greetings and small talk
-            return "Halo! Saya asisten Lab ICLABS. Anda bisa menanyakan: 'jam buka', 'aturan lab', atau 'spesifikasi PC'. Ada yang ingin ditanyakan?"
-        
-        else:
-            # Kategori tidak dikenali
-            logger.warning(f"Kategori tidak dikenali: {category}")
-            return "Maaf, saya tidak memiliki informasi tentang pertanyaan Anda."
-    
+            tokens = extract_keywords(user_input)
+            if any(t.startswith(("sanksi", "hukuman")) for t in tokens):
+                sanksi = aturan.get("sanksi")
+                s = _bullets(sanksi) if isinstance(sanksi, list) else ""
+                return f"Sanksi:\n{s}" if s else "Maaf, data sanksi tidak tersedia."
+
+            syarat = aturan.get("syarat")
+            s = _bullets(syarat) if isinstance(syarat, list) else ""
+            return f"Aturan lab:\n{s}" if s else "Maaf, data aturan tidak tersedia."
+
+        if category == "spesifikasi":
+            pc = safe_get(KB, "spesifikasi", "pc")
+            software = safe_get(KB, "spesifikasi", "software")
+            if not isinstance(pc, dict) or not isinstance(software, list) or not pc or not software:
+                return "Maaf, data spesifikasi tidak lengkap."
+
+            os_name = pc.get("os", "tidak tersedia")
+            return (f"Spesifikasi: {pc.get('jumlah', '?')} PC, "
+                    f"{pc.get('processor', 'tidak tersedia')}, RAM {pc.get('ram', 'tidak tersedia')}, "
+                    f"{os_name}. Software: {', '.join(map(str, software))}")
+
+        logger.warning(f"Kategori tidak dikenali: {category}")
+        return NO_INFO
+
     except Exception as e:
-        logger.error(f"Unexpected error dalam generate_response: {str(e)}")
+        logger.error(f"Unexpected error dalam generate_response: {e}")
         return "Maaf, terjadi kesalahan. Silakan coba lagi."

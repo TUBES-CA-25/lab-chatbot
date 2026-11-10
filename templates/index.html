@@ -71,6 +71,7 @@
           <input
             type="text"
             id="userInput"
+            maxlength="500"
             class="flex-1 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
             placeholder="Ketik di sini..."
             autocomplete="off"
@@ -102,13 +103,17 @@
       function addMessage(text, sender) {
         const div = document.createElement("div");
         const contentDiv = document.createElement("div");
-        contentDiv.className = `p-3 rounded-lg mb-3 max-w-xs ${
-          sender === "user"
-            ? "ml-auto bg-indigo-600 text-white"
-            : "mr-auto bg-gray-200"
+        const styles = {
+          user: "ml-auto bg-indigo-600 text-white",
+          bot: "mr-auto bg-gray-200",
+          error: "mr-auto bg-red-100 text-red-700",
+        };
+        contentDiv.className = `p-3 rounded-lg mb-3 max-w-xs whitespace-pre-line break-words ${
+          styles[sender] || styles.bot
         }`;
 
-        contentDiv.innerHTML = text.replace(/\n/g, "<br>");
+        // textContent (bukan innerHTML) agar teks tidak pernah dieksekusi sebagai HTML (anti-XSS)
+        contentDiv.textContent = text;
 
         const timestampDiv = document.createElement("div");
         timestampDiv.className = `timestamp ${
@@ -159,15 +164,22 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: msg }),
           });
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
 
           removeTypingIndicator();
-          addMessage(data.response, "bot");
+          if (res.ok && data.response) {
+            addMessage(data.response, "bot");
+          } else {
+            addMessage(
+              data.error || `Terjadi kesalahan (kode ${res.status}).`,
+              "error"
+            );
+          }
         } catch (error) {
           removeTypingIndicator();
           addMessage(
             "Maaf, terjadi kesalahan koneksi. Silakan coba lagi.",
-            "bot"
+            "error"
           );
           console.error("Error:", error);
         } finally {

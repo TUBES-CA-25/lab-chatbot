@@ -2,7 +2,7 @@
 
 Chatbot informasi Laboratorium ICLabs FIKOM UMI. Chatbot ini menjawab pertanyaan
 mahasiswa tentang jadwal praktikum, laboratorium dan spesifikasi PC, peraturan dan
-sanksi, aturan pakaian, modul/SOP, pimpinan, dan kontak lab.
+sanksi, aturan pakaian, modul/SOP, asisten lab, pimpinan, dan kontak lab.
 
 Datanya diambil otomatis dari **API pusat ICLabs** (`https://iclabs.fikom.umi.ac.id/api/v1/sumber-daya`),
 jadi jawaban chatbot selalu mengikuti data terbaru di sistem ICLabs.
@@ -72,6 +72,8 @@ Contoh output:
 jadwal        64
 laboratorium  10
 pimpinan      6
+asisten       41
+koordinator_asisten 1
 peraturan     3
 sanksi        3
 kontak        3
@@ -143,7 +145,8 @@ pertanyaan ─► matcher ─► kategori ─► entities ─► responder ─�
 
 1. **Matcher** ([app/services/matcher.py](app/services/matcher.py)) memberi skor ke tiap kategori
    berdasarkan jumlah keyword yang cocok. Kategorinya `jadwal`, `laboratorium`, `aturan`,
-   `kontak`, `pimpinan` dan `dokumen`, ditambah `greeting` sebagai cadangan.
+   `kontak`, `pimpinan`, `dokumen` dan `asisten`, ditambah `greeting` sebagai cadangan.
+   Pertanyaan yang hanya menyebut nama asisten (*"kak Budi ngajar apa?"*) masuk kategori `asisten`.
    - Imbuhan dikenali: *dibuka*, *sanksinya* dan *keterlambatan* tetap cocok, tetapi *bukan*
      tidak dianggap *buka*.
    - Typo ditoleransi untuk kata minimal 5 huruf (*jadwl* dibaca *jadwal*).
@@ -171,6 +174,9 @@ pertanyaan ─► matcher ─► kategori ─► entities ─► responder ─�
 | aturan pakaian wanita | Aturan pakaian praktikan wanita |
 | modul jaringan komputer | Modul beserta link unduhannya |
 | siapa kepala lab? | Daftar pimpinan dan jabatannya |
+| siapa asisten sistem operasi kelas A2? | Asisten kelas tersebut beserta perannya |
+| jadwal kak budi | Profil singkat dan jadwal tugas asisten (nama ambigu: diminta nama lengkap) |
+| asisten yang ahli python | Asisten dengan keahlian terkait |
 
 ---
 
@@ -184,6 +190,8 @@ Semua endpoint berikut adalah endpoint publik read-only di API pusat ICLabs
 | `jadwal` | `GET /api/v1/sumber-daya/jadwal-praktikum` | Jadwal praktikum periode aktif |
 | `laboratorium` | `GET /api/v1/sumber-daya/laboratorium` | Lab praktikum dan ruang riset beserta spesifikasinya |
 | `pimpinan` | `GET /api/v1/sumber-daya/pimpinan` | Hanya nama dan jabatan yang disimpan |
+| `asisten` | `GET /api/v1/sumber-daya/asisten` | Asisten aktif: nama, prodi, angkatan, jenjang, keahlian, lab yang dikoordinasi |
+| `koordinator_asisten` | `GET /api/v1/sumber-daya/koordinator-asisten` | Nama dan jabatan |
 | `peraturan` | `GET /api/v1/sumber-daya/aturan-laboratorium?jenis=PERATURAN` | |
 | `sanksi` | `GET /api/v1/sumber-daya/aturan-laboratorium?jenis=SANKSI` | |
 | `kontak` | `GET /api/v1/sumber-daya/kontak` | |
@@ -194,8 +202,11 @@ Semua endpoint berikut adalah endpoint publik read-only di API pusat ICLabs
 bagian itu tetap dipakai, dan sumber yang gagal dicatat di `meta.gagal` serta ditampilkan di
 `/api/health`. File ditulis secara atomik, jadi tidak pernah tersimpan setengah jadi.
 
-**Privasi:** email, NIDN dan foto pimpinan tidak disimpan. Nama dosen dan asisten pada jadwal
-ikut disimpan karena memang ditampilkan publik di halaman jadwal ICLabs.
+**Privasi:** email, NIDN dan foto pimpinan tidak disimpan. Untuk asisten (mahasiswa), yang
+disimpan hanya data yang juga tampil publik di website ICLabs (nama, prodi, angkatan, jenjang,
+keahlian, jadwal tugas). **Email, bio, foto, dan tautan profil asisten tidak disimpan**, dan
+chatbot sengaja **tidak** punya fitur "asisten X sedang di mana sekarang". Nama dosen pada
+jadwal ikut disimpan karena ditampilkan publik di halaman jadwal ICLabs.
 
 ---
 
@@ -308,7 +319,8 @@ Test tidak butuh internet dan hasilnya selalu sama:
 | `test_entities.py` | Deteksi hari, lab, mata kuliah |
 | `test_responder.py` | Isi jawaban per kategori |
 | `test_knowledge_base.py` | Pemuatan data, file hilang atau rusak |
-| `test_sync.py` | Normalisasi data API, ketahanan saat gagal |
+| `test_sync.py` | Normalisasi data API, ketahanan saat gagal, field pribadi tidak tersimpan |
+| `test_asisten.py` | Kategori asisten: kelas, profil, nama ambigu, keahlian, koordinator |
 | `test_api.py` | Endpoint HTTP, validasi, session, rate limit |
 
 ---

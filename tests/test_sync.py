@@ -20,8 +20,28 @@ FAKE = {
         "hari": "Senin", "waktuMulai": "07:00:00", "waktuSelesai": "10:20:00", "namaLab": "Data Science",
         "namaMatakuliah": "Sistem Operasi", "kodeMatakuliah": "X1", "kelas": "TI_SO-1 (A1)", "prodi": "TI",
         "dosen": "Dosen A", "namaAsisten1": "Asisten A", "namaAsisten2": None, "namaPendamping": None,
-        "penugasan_asisten": [], "status": "AKTIF",
+        "penugasan_asisten": [], "status": "AKTIF",           # format lama: pakai namaAsisten1
+    }, {
+        "hari": "Selasa", "waktuMulai": "09:40:00", "waktuSelesai": "12:10:00", "namaLab": "IoT",
+        "namaMatakuliah": "Jaringan Komputer", "kelas": "TI_JARKOM-2 (A2)", "prodi": "TI", "status": "AKTIF",
+        "penugasan_asisten": [
+            {"id_asisten": 7, "nama": "ASISTEN B", "kode_peran_penugasan": "ASISTEN_UTAMA"},
+            {"id_asisten": 8, "nama": "Asisten C", "kode_peran_penugasan": "PENDAMPING_TEKNIS"},
+        ],
     }],
+    f"{API}/asisten": [
+        {"id": 7, "nama": "Asisten B", "email": "rahasia@example.test", "bio": "bio rahasia",
+         "angkatan": 2023, "tahun_masuk_asisten": 2025, "foto_url": "https://foto.test/7",
+         "jenjang_asisten": {"kode": "ASISTEN_2", "nama": "Asisten 2"},
+         "program_studi": {"kode": "TI", "nama": "Teknik Informatika"},
+         "status": {"kode": "AKTIF", "nama": "Aktif"}, "keahlian": ["Python"],
+         "tautan_profil": [{"url": "https://github.test/b"}],
+         "laboratorium_koordinator": [{"id": 2, "kode": "LAB-IOT", "nama": "IoT"}]},
+        {"id": 9, "nama": "Nonaktif", "status": {"kode": "NONAKTIF"}, "keahlian": []},
+    ],
+    f"{API}/koordinator-asisten": [
+        {"nama": "Koordinator X", "jabatan": "Koordinator Asisten", "email": "rahasia@example.test"},
+    ],
     f"{API}/laboratorium": [
         {"id_laboratorium": 4, "kode": "LAB-DATA-SCIENCE", "nama": "Data Science", "jumlah_pc": 26,
          "processor": "Intel i7", "ram": "16 GB", "storage": "", "gpu": None, "monitor": "24 Inch",
@@ -89,8 +109,18 @@ def test_sync_normalizes_all_sources(kb_path):
     assert data["jadwal"][0] == {
         "hari": "Senin", "mulai": "07:00", "selesai": "10:20", "lab": "Data Science",
         "mata_kuliah": "Sistem Operasi", "kode": "X1", "kelas": "TI_SO-1 (A1)", "prodi": "TI",
-        "dosen": "Dosen A", "asisten": ["Asisten A"], "tipe": "praktikum", "status": "AKTIF",
+        "dosen": "Dosen A", "asisten": [{"id": None, "nama": "Asisten A", "peran": "Asisten Utama"}],
+        "tipe": "praktikum", "status": "AKTIF",
     }
+    assert data["jadwal"][1]["asisten"] == [
+        {"id": 7, "nama": "ASISTEN B", "peran": "Asisten Utama"},
+        {"id": 8, "nama": "Asisten C", "peran": "Pendamping Teknis"},
+    ]
+    assert data["asisten"] == [{                                      # yang nonaktif dibuang
+        "id": 7, "nama": "Asisten B", "prodi": "TI", "angkatan": 2023, "mulai_asisten": 2025,
+        "jenjang": "Asisten 2", "keahlian": ["Python"], "koordinator_lab": ["IoT"],
+    }]
+    assert data["koordinator_asisten"] == [{"nama": "Koordinator X", "jabatan": "Koordinator Asisten"}]
     ds, riset = data["laboratorium"]
     assert ds["slug"] == "data-science" and ds["kapasitas"] == 26 and ds["jenis"] == "Praktikum"
     assert ds["hardware"] == {"Processor": "Intel i7", "RAM": "16 GB", "Monitor": "24 Inch"}  # field kosong dibuang
@@ -106,7 +136,9 @@ def test_sync_normalizes_all_sources(kb_path):
 
 def test_sync_does_not_store_private_fields(kb_path):
     sync_knowledge_base(client=make_client(), path=kb_path)
-    assert "rahasia@example.test" not in kb_path.read_text(encoding="utf-8")
+    text = kb_path.read_text(encoding="utf-8")
+    for private in ("rahasia@example.test", "bio rahasia", "https://foto.test", "github.test"):
+        assert private not in text, private
 
 
 def test_partial_failure_keeps_previous_data(kb_path):
@@ -120,7 +152,7 @@ def test_partial_failure_keeps_previous_data(kb_path):
     data = read(kb_path)
     assert summary["kontak"].startswith("gagal")
     assert data["kontak"][0]["nilai"] == "lama@example.test"   # data lama dipertahankan
-    assert len(data["jadwal"]) == 1                             # sumber lain tetap ter-update
+    assert len(data["jadwal"]) == 2                             # sumber lain tetap ter-update
     assert "bagian_usang" not in data                           # bagian di luar SOURCES dibuang
     assert "kontak" in data["meta"]["gagal"]
 

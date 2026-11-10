@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # folder proyek (lab-chabot/)
 VIEW_DIR = BASE_DIR / "view"                    # tampilan sederhana yang disajikan backend
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.3.0"
 
 
 class Settings(BaseSettings):

@@ -28,6 +28,8 @@ SOURCES = {
     "jadwal": lambda c: c.jadwal_praktikum(),
     "laboratorium": lambda c: c.laboratorium(),
     "pimpinan": lambda c: c.pimpinan(),
+    "asisten": lambda c: c.asisten(),
+    "koordinator_asisten": lambda c: c.koordinator_asisten(),
     "peraturan": lambda c: c.aturan("PERATURAN"),
     "sanksi": lambda c: c.aturan("SANKSI"),
     "kontak": lambda c: c.kontak(),

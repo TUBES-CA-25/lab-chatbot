@@ -41,6 +41,16 @@ KEYWORDS = {
         "template", "unduh", "download", "penulisan", "logo", "watermark", "sampul",
         "margin",
     ],
+    "asisten": [
+        "asisten", "aslab", "koordinator asisten", "pendamping", "pengajar",
+        "keahlian", "ahli", "jago",
+    ],
+}
+
+# Jika kategori-kategori ini seri, pakai pemenang yang ditentukan.
+# "jadwal kak budi" -> handler asisten juga bisa menampilkan jadwal orang tersebut.
+TIE_BREAKS = {
+    frozenset({"jadwal", "asisten"}): "asisten",
 }
 
 # Petunjuk lemah: menambah skor kategori, tetapi kalah dari keyword utama.
@@ -160,6 +170,13 @@ def is_greeting(user_input: str) -> bool:
     return any(t in GREETING_WORDS for t in tokenize(text))
 
 
+def _mentions_assistant(user_input: str) -> bool:
+    # import lokal: entities & knowledge_base meng-import modul ini
+    from app.services import knowledge_base as kb
+    from app.services.entities import detect_people
+    return bool(detect_people(user_input, kb.section("asisten")))
+
+
 def match_category(user_input: str) -> str | None:
     """
     Mencocokkan input user dengan kategori.
@@ -182,8 +199,14 @@ def match_category(user_input: str) -> str | None:
             winners = [cat for cat, s in scores.items() if s == best_score]
             if len(winners) == 1:
                 return winners[0]
+            if frozenset(winners) in TIE_BREAKS:
+                return TIE_BREAKS[frozenset(winners)]
             logger.debug(f"Ambiguous input, tie between {winners}")
             return None
+
+        # Tidak ada keyword, tapi menyebut nama asisten: "kak budi ngajar apa?"
+        if _mentions_assistant(user_input):
+            return "asisten"
 
         return "greeting" if is_greeting(user_input) else None
     except Exception as e:

@@ -11,7 +11,16 @@
       "prodi": "TI",
       "dosen": "Dosen A",
       "asisten": [
-        "Asisten A"
+        {
+          "id": 1,
+          "nama": "Budi Santoso",
+          "peran": "Asisten Utama"
+        },
+        {
+          "id": 2,
+          "nama": "Citra Lestari",
+          "peran": "Pendamping Teknis"
+        }
       ],
       "tipe": "praktikum",
       "status": "AKTIF"
@@ -27,7 +36,16 @@
       "prodi": "TI",
       "dosen": "Dosen B",
       "asisten": [
-        "Asisten B"
+        {
+          "id": 4,
+          "nama": "Dewi Anggraini",
+          "peran": "Asisten Utama"
+        },
+        {
+          "id": 3,
+          "nama": "BUDI HARTONO",
+          "peran": "Asisten Pendukung"
+        }
       ],
       "tipe": "praktikum",
       "status": "AKTIF"
@@ -56,7 +74,13 @@
       "kelas": "TI_JARKOM-2 (A2)",
       "prodi": "TI",
       "dosen": "Dosen B",
-      "asisten": [],
+      "asisten": [
+        {
+          "id": 1,
+          "nama": "Budi Santoso",
+          "peran": "Asisten Utama"
+        }
+      ],
       "tipe": "praktikum",
       "status": "AKTIF"
     },
@@ -70,7 +94,13 @@
       "kelas": "TI_MOBILE-1 (C2)",
       "prodi": "TI",
       "dosen": "Dosen D",
-      "asisten": [],
+      "asisten": [
+        {
+          "id": 2,
+          "nama": "Citra Lestari",
+          "peran": "Asisten Utama"
+        }
+      ],
       "tipe": "praktikum",
       "status": "AKTIF"
     },
@@ -84,7 +114,23 @@
       "kelas": "TI_SO-2 (A2)",
       "prodi": "TI",
       "dosen": "Dosen C",
-      "asisten": [],
+      "asisten": [
+        {
+          "id": 4,
+          "nama": "Dewi Anggraini",
+          "peran": "Asisten Utama"
+        },
+        {
+          "id": 1,
+          "nama": "Budi Santoso",
+          "peran": "Asisten Pendukung"
+        },
+        {
+          "id": 2,
+          "nama": "Citra Lestari",
+          "peran": "Pendamping Teknis"
+        }
+      ],
       "tipe": "praktikum",
       "status": "AKTIF"
     }
@@ -277,6 +323,64 @@
       "mata_kuliah": null,
       "prodi": null,
       "url": null
+    }
+  ],
+  "asisten": [
+    {
+      "id": 1,
+      "nama": "Budi Santoso",
+      "prodi": "TI",
+      "angkatan": 2023,
+      "mulai_asisten": 2025,
+      "jenjang": "Asisten 2",
+      "keahlian": [
+        "Python",
+        "Networking"
+      ],
+      "koordinator_lab": [
+        "IoT"
+      ]
+    },
+    {
+      "id": 2,
+      "nama": "Citra Lestari",
+      "prodi": "TI",
+      "angkatan": 2024,
+      "mulai_asisten": 2026,
+      "jenjang": "Pendamping (Asisten 3)",
+      "keahlian": [
+        "UI/UX Design",
+        "Videographer & Video Editing"
+      ],
+      "koordinator_lab": []
+    },
+    {
+      "id": 3,
+      "nama": "Budi Hartono",
+      "prodi": "SI",
+      "angkatan": 2023,
+      "mulai_asisten": 2025,
+      "jenjang": "Asisten 2",
+      "keahlian": [],
+      "koordinator_lab": []
+    },
+    {
+      "id": 4,
+      "nama": "DEWI ANGGRAINI",
+      "prodi": "TI",
+      "angkatan": 2022,
+      "mulai_asisten": 2024,
+      "jenjang": "Asisten 1",
+      "keahlian": [
+        "Cybersecurity"
+      ],
+      "koordinator_lab": []
+    }
+  ],
+  "koordinator_asisten": [
+    {
+      "nama": "Koordinator X",
+      "jabatan": "Koordinator Asisten"
     }
   ],
   "meta": {

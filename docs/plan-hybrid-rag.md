@@ -192,8 +192,10 @@ Guardrail setelah LLM menjawab:
    model lokal.
 2. **Retriever:** BM25 cukup, atau perlu embedding sejak awal.
 3. **Data yang boleh dikirim ke layanan LLM eksternal:** konteks berisi nama dosen dan asisten
-   (sudah publik di website). Perlu dipastikan apakah boleh dikirim ke pihak ketiga, atau
-   nama disamarkan dulu.
+   (sudah publik di website). Sejak v2.3.0 konteks juga bisa memuat **profil asisten**
+   (prodi, angkatan, keahlian, jadwal tugas), dan asisten adalah mahasiswa. Perlu dipastikan
+   apakah data ini boleh dikirim ke pihak ketiga, atau nama disamarkan dulu sebelum dikirim
+   lalu dikembalikan di jawaban.
 4. ~~**Pencatatan pertanyaan:** apakah pertanyaan user boleh disimpan untuk evaluasi, dan
    berapa lama.~~ **Disetujui 11 November 2026.** Rinciannya ada di
    [plan-pengumpulan-pertanyaan.md](plan-pengumpulan-pertanyaan.md). Data pertanyaan hanya

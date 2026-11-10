@@ -77,6 +77,12 @@ dibuat ulang dari kategori dan pertanyaannya.
 Penyamaran dirancang **hati-hati berlebih**: lebih baik ada angka biasa yang ikut disamarkan
 daripada data pribadi yang lolos.
 
+**Nama orang di pertanyaan tidak disamarkan.** Sejak chatbot bisa menjawab tentang asisten
+(v2.3.0), pertanyaan seperti *"jadwal kak Budi"* akan tersimpan beserta namanya. Ini
+disengaja: nama asisten sudah publik di website ICLabs, dan nama itu dibutuhkan untuk
+mengevaluasi apakah bot mengenali orang yang dimaksud. Jika kebijakan lab berubah, nama
+dari direktori asisten bisa diganti `[NAMA]` sebelum disimpan.
+
 ## 5. Komponen
 
 | Komponen | Lokasi | Fungsi |

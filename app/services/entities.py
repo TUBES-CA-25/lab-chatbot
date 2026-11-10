@@ -82,6 +82,56 @@ def resolve_lab_or_course(user_input: str, lab: dict | None, course: str | None)
     return None, course
 
 
+def detect_class(user_input: str) -> str | None:
+    """Kode kelas seperti "A2" dari "kelas A2" / "kelas a2" -> "A2" """
+    m = re.search(r"\bkelas\s+([a-z]\d{1,2})\b", normalize(user_input))
+    return m.group(1).upper() if m else None
+
+
+def class_matches(kelas: str | None, code: str) -> bool:
+    """Kelas di API berbentuk "TI_SO-2 (A2)" -> cocok dengan "A2" """
+    return bool(kelas) and re.search(rf"\(\s*{re.escape(code)}\s*\)", kelas, re.IGNORECASE) is not None
+
+
+# Bagian nama yang terlalu umum untuk dijadikan penanda seseorang
+_COMMON_NAME_PARTS = {
+    "muhammad", "muh", "moh", "andi", "nur", "sitti", "siti", "putri", "putra", "dwi", "sri",
+    "abdul", "ahmad", "ahmed", "nurul", "dan", "bin", "binti",
+}
+
+
+def _keyword_tokens() -> set[str]:
+    """Kata kunci bot + nama hari: tidak boleh dianggap sebagai nama orang"""
+    from app.services.matcher import KEYWORDS, WEAK_KEYWORDS
+    words = set(_HARI_ALIAS)
+    for group in (KEYWORDS, WEAK_KEYWORDS):
+        for kws in group.values():
+            for kw in kws:
+                words.update(tokenize(kw))
+    return words
+
+
+def detect_people(user_input: str, people: list[dict]) -> list[dict]:
+    """
+    Cari asisten yang disebut user.
+    1) Nama lengkap disebut -> pasti orang itu.
+    2) Satu bagian nama (>= 4 huruf, bukan nama umum) -> semua orang yang punya bagian
+       nama itu. Lebih dari satu hasil berarti ambigu; responder akan meminta nama lengkap.
+    """
+    text = normalize(user_input)
+    full = [p for p in people if p.get("nama") and _contains_phrase(text, normalize(p["nama"]))]
+    if full:
+        return full
+
+    tokens = set(tokenize(text)) - _keyword_tokens()
+    found = []
+    for p in people:
+        parts = {t for t in tokenize(p.get("nama") or "") if len(t) >= 4 and t not in _COMMON_NAME_PARTS}
+        if parts & tokens:
+            found.append(p)
+    return found
+
+
 def detect_course(user_input: str, course_names) -> str | None:
     """Cari nama mata kuliah yang disebut user (nama terpanjang menang)"""
     text = normalize(user_input)

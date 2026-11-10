@@ -67,6 +67,13 @@ class IclabsClient:
     def pimpinan(self) -> list[dict]:
         return [_norm_pimpinan(x) for x in self._get("pimpinan") or []]
 
+    def asisten(self) -> list[dict]:
+        return [_norm_asisten(x) for x in self._get("asisten") or [] if _is_active(x)]
+
+    def koordinator_asisten(self) -> list[dict]:
+        # Hanya nama & jabatan; email/foto/bio tidak disimpan
+        return [{"nama": x.get("nama"), "jabatan": x.get("jabatan")} for x in self._get("koordinator-asisten") or []]
+
     def aturan(self, jenis: str) -> list[dict]:
         """jenis: PERATURAN atau SANKSI"""
         rows = _active_sorted(self._get("aturan-laboratorium", {"jenis": jenis}))
@@ -125,10 +132,57 @@ def _nested_name(value) -> str | None:
     return value.get("nama") if isinstance(value, dict) else value
 
 
+PERAN_ASISTEN = {
+    "ASISTEN_UTAMA": "Asisten Utama",
+    "ASISTEN_PENGAJAR_PENDUKUNG": "Asisten Pendukung",
+    "PENDAMPING_TEKNIS": "Pendamping Teknis",
+}
+# Field lama, dipakai jika `penugasan_asisten` kosong
+_ASISTEN_FALLBACK = (
+    ("namaAsisten1", "idAsisten1", "Asisten Utama"),
+    ("namaAsisten2", "idAsisten2", "Asisten Pendukung"),
+    ("namaPendamping", "idPendamping", "Pendamping Teknis"),
+)
+
+
+def _norm_penugasan(x: dict) -> list[dict]:
+    rows = [
+        {
+            "id": a.get("id_asisten"),
+            "nama": a.get("nama"),
+            "peran": PERAN_ASISTEN.get(a.get("kode_peran_penugasan"), a.get("kode_peran_penugasan")),
+        }
+        for a in x.get("penugasan_asisten") or [] if a.get("nama")
+    ]
+    if not rows:
+        rows = [{"id": x.get(id_key), "nama": x.get(name_key), "peran": peran}
+                for name_key, id_key, peran in _ASISTEN_FALLBACK if x.get(name_key)]
+    return rows
+
+
+def _is_active(x: dict) -> bool:
+    status = x.get("status")
+    kode = status.get("kode") if isinstance(status, dict) else status
+    return kode in (None, "AKTIF")
+
+
+def _norm_asisten(x: dict) -> dict:
+    # Disimpan: data yang juga tampil di halaman publik asisten.
+    # TIDAK disimpan: email, bio, foto, tautan profil.
+    prodi = x.get("program_studi")
+    return {
+        "id": x.get("id"),
+        "nama": x.get("nama"),
+        "prodi": prodi.get("kode") if isinstance(prodi, dict) else prodi,
+        "angkatan": x.get("angkatan"),
+        "mulai_asisten": x.get("tahun_masuk_asisten"),
+        "jenjang": _nested_name(x.get("jenjang_asisten")),
+        "keahlian": [str(k) for k in x.get("keahlian") or []],
+        "koordinator_lab": [_nested_name(lab) for lab in x.get("laboratorium_koordinator") or [] if lab],
+    }
+
+
 def _norm_jadwal(x: dict) -> dict:
-    asisten = [a.get("nama") for a in x.get("penugasan_asisten") or [] if a.get("nama")]
-    if not asisten:
-        asisten = [x.get(k) for k in ("namaAsisten1", "namaAsisten2", "namaPendamping") if x.get(k)]
     return {
         "hari": (x.get("hari") or "").strip().capitalize(),
         "mulai": _hhmm(x.get("waktuMulai")),
@@ -139,7 +193,7 @@ def _norm_jadwal(x: dict) -> dict:
         "kelas": x.get("kelas"),
         "prodi": x.get("prodi"),
         "dosen": x.get("dosen"),
-        "asisten": asisten,
+        "asisten": _norm_penugasan(x),  # [{id, nama, peran}]
         "tipe": x.get("tipe_item") or "praktikum",
         "status": x.get("status"),
     }

@@ -1,10 +1,6 @@
-blinker==1.9.0
-click==8.3.0
-colorama==0.4.6
-Flask==3.1.2
-itsdangerous==2.2.0
-Jinja2==3.1.6
-MarkupSafe==3.0.3
-python-dotenv==1.0.0
+fastapi==0.162.3
+uvicorn==0.54.0
+pydantic==2.14.3
+pydantic-settings==2.16.2
+python-dotenv==1.2.4
 RapidFuzz==3.14.3
-Werkzeug==3.1.3

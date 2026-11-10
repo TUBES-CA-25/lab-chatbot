@@ -39,3 +39,5 @@ ROBUSTNESS_REPORT.md
 START_HERE.md
 UPGRADE_SUMMARY.md
 VERIFICATION.md
+# Pytest
+.pytest_cache/

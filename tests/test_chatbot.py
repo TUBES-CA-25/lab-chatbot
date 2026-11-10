@@ -1,6 +1,6 @@
 import pytest
 
-from utils import match_category, generate_response, validate_input
+from app.services.chatbot import match_category, generate_response, validate_input
 
 
 @pytest.mark.parametrize("question, expected", [

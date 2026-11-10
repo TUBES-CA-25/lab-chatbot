@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chatbot ICLABS UMI</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto max-w-2xl p-4">
+      <div class="bg-white rounded-xl shadow p-4 sm:p-6 mt-4 sm:mt-10">
+        <div class="flex justify-between items-center mb-4">
+          <h1 class="text-2xl font-bold text-blue-500">ICLABS FIKOM UMI</h1>
+          <button
+            id="clearBtn"
+            class="text-sm bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200"
+            title="Hapus riwayat"
+          >
+            Clear
+          </button>
+        </div>
+
+        <div id="chatbox" class="chatbox overflow-y-auto mb-3 p-4 bg-gray-50 rounded-lg border"></div>
+
+        <div id="quickReplies" class="flex flex-wrap gap-2 mb-3">
+          <button class="quick-reply" data-msg="Jam berapa lab buka?">Jam buka</button>
+          <button class="quick-reply" data-msg="Apa aturan lab?">Aturan lab</button>
+          <button class="quick-reply" data-msg="Apa sanksinya?">Sanksi</button>
+          <button class="quick-reply" data-msg="Spesifikasi PC di lab?">Spesifikasi PC</button>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="userInput"
+            maxlength="500"
+            class="flex-1 min-w-0 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="Ketik di sini..."
+            autocomplete="off"
+          />
+          <button
+            id="sendBtn"
+            class="bg-blue-500 text-white px-5 py-3 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+          >
+            Kirim
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+  </body>
+</html>

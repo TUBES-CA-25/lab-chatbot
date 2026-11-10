@@ -4,16 +4,17 @@ import re
 
 from rapidfuzz import fuzz
 
-from config import FUZZY_THRESHOLD, MAX_INPUT_LENGTH, KB_FILE
-from logger_config import logger
+from app.config import settings
+from app.logger import logger
 
 # Knowledge base dimuat saat startup
 KB = {}
 
 
-def load_knowledge_base(path=KB_FILE):
+def load_knowledge_base(path=None):
     """Load knowledge base dari file JSON dengan validasi"""
     global KB
+    path = path or settings.kb_path
     try:
         if not os.path.exists(path):
             logger.error(f"Knowledge base file tidak ditemukan: {path}")
@@ -95,8 +96,8 @@ def validate_input(user_input):
     if not isinstance(user_input, str) or not user_input:
         return False, "Input kosong"
 
-    if len(user_input) > MAX_INPUT_LENGTH:
-        return False, f"Input terlalu panjang (maks {MAX_INPUT_LENGTH} karakter)"
+    if len(user_input) > settings.max_input_length:
+        return False, f"Input terlalu panjang (maks {settings.max_input_length} karakter)"
 
     if not user_input.strip():
         return False, "Input hanya whitespace"
@@ -121,7 +122,7 @@ def _keyword_score(keyword, tokens, text):
         if len(keyword) >= 3 and _is_affixed(token, keyword):  # sanksinya, dibuka, komputernya
             return 1.0
         if (len(keyword) >= MIN_FUZZY_LEN and len(token) >= MIN_FUZZY_LEN
-                and fuzz.ratio(token, keyword) >= FUZZY_THRESHOLD):
+                and fuzz.ratio(token, keyword) >= settings.fuzzy_threshold):
             best = 0.8  # kemungkinan typo, mis. "jadwl"
     return best
 

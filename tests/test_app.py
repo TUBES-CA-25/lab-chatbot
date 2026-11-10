@@ -1,74 +1,101 @@
-from datetime import datetime
+from collections import deque
+from time import monotonic
 
 import pytest
+from fastapi.testclient import TestClient
 
-import app as app_module
+from app.dependencies import rate_limiter
+from app.main import app
+from app.store import conversation_store
 
 
 @pytest.fixture
 def client():
-    app_module.app.config["TESTING"] = True
-    app_module.conversation_history.clear()
-    app_module.request_log.clear()
-    with app_module.app.test_client() as c:
+    conversation_store.reset()
+    rate_limiter.reset()
+    with TestClient(app) as c:
         yield c
 
 
-def test_index(client):
-    assert client.get("/").status_code == 200
-
-
-def test_chat_success_and_history(client):
-    res = client.post("/chat", json={"message": "jam berapa lab buka?"})
+def test_index_serves_frontend(client):
+    res = client.get("/")
     assert res.status_code == 200
-    data = res.get_json()
+    assert "ICLABS" in res.text
+    assert client.get("/static/script.js").status_code == 200
+
+
+def test_chat_creates_session_and_history(client):
+    res = client.post("/api/chat", json={"message": "jam berapa lab buka?"})
+    assert res.status_code == 200
+    data = res.json()
     assert data["category"] == "jadwal"
     assert "07:00" in data["response"]
+    session_id = data["session_id"]
 
-    history = client.get("/history").get_json()["history"]
-    assert len(history) == 1 and history[0]["user"] == "jam berapa lab buka?"
+    headers = {"X-Session-ID": session_id}
+    # pesan kedua di sesi yang sama -> session_id tetap
+    res2 = client.post("/api/chat", json={"message": "halo"}, headers=headers)
+    assert res2.json()["session_id"] == session_id
 
-    assert client.post("/clear").status_code == 200
-    assert client.get("/history").get_json()["history"] == []
+    history = client.get("/api/history", headers=headers).json()["history"]
+    assert [h["user"] for h in history] == ["jam berapa lab buka?", "halo"]
+
+    assert client.delete("/api/history", headers=headers).status_code == 200
+    assert client.get("/api/history", headers=headers).json()["history"] == []
 
 
-@pytest.mark.parametrize("payload", [
-    {"message": ""},
-    {"message": "   "},
-    {"message": 123},
-    {"message": "a" * 501},
-    {},
+def test_sessions_are_isolated(client):
+    a = client.post("/api/chat", json={"message": "halo"}).json()["session_id"]
+    b = client.post("/api/chat", json={"message": "aturan lab"}).json()["session_id"]
+    assert a != b
+    hist_a = client.get("/api/history", headers={"X-Session-ID": a}).json()["history"]
+    assert len(hist_a) == 1 and hist_a[0]["user"] == "halo"
+
+
+def test_history_without_or_invalid_session(client):
+    assert client.get("/api/history").json() == {"history": []}
+    assert client.get("/api/history", headers={"X-Session-ID": "bukan-uuid"}).json() == {"history": []}
+
+
+@pytest.mark.parametrize("payload, expected_error", [
+    ({"message": ""}, "kosong"),
+    ({"message": "   "}, "kosong"),
+    ({"message": 123}, "teks"),
+    ({"message": "a" * 501}, "terlalu panjang"),
+    ({}, "wajib"),
 ])
-def test_chat_invalid_message(client, payload):
-    res = client.post("/chat", json=payload)
-    assert res.status_code == 400
-    assert "error" in res.get_json()
+def test_chat_invalid_message(client, payload, expected_error):
+    res = client.post("/api/chat", json=payload)
+    assert res.status_code == 422
+    assert expected_error in res.json()["error"]
 
 
 def test_chat_invalid_json(client):
-    res = client.post("/chat", data="bukan json", content_type="application/json")
-    assert res.status_code == 400
-    assert "error" in res.get_json()
-
-
-def test_chat_not_json(client):
-    res = client.post("/chat", data={"message": "halo"})
-    assert res.status_code == 400
+    res = client.post("/api/chat", content="bukan json", headers={"Content-Type": "application/json"})
+    assert res.status_code == 422
+    assert "JSON" in res.json()["error"]
 
 
 def test_rate_limit(client):
-    app_module.request_log["127.0.0.1"] = [datetime.now()] * app_module.MAX_REQUESTS_PER_MINUTE
-    res = client.post("/chat", json={"message": "halo"})
+    # anggap IP test client sudah memakai seluruh jatah request menit ini
+    rate_limiter._hits["testclient"] = deque([monotonic()] * rate_limiter.max_requests)
+    res = client.post("/api/chat", json={"message": "halo"})
     assert res.status_code == 429
-    assert "error" in res.get_json()
+    assert "error" in res.json()
 
 
-def test_404_and_405_keep_their_status(client):
-    assert client.get("/tidak-ada").status_code == 404
-    assert client.get("/chat").status_code == 405
+def test_404_and_405(client):
+    res = client.get("/api/tidak-ada")
+    assert res.status_code == 404 and res.json() == {"error": "Endpoint tidak ditemukan"}
+    assert client.get("/api/chat").status_code == 405
 
 
 def test_health(client):
-    res = client.get("/health")
+    res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.get_json()["status"] == "healthy"
+    assert res.json()["status"] == "healthy"
+
+
+def test_openapi_docs_available(client):
+    assert client.get("/docs").status_code == 200
+    assert "/api/chat" in client.get("/openapi.json").json()["paths"]

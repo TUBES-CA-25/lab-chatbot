@@ -1,0 +1,287 @@
+{
+  "jadwal": [
+    {
+      "hari": "Senin",
+      "mulai": "07:00",
+      "selesai": "10:20",
+      "lab": "Data Science",
+      "mata_kuliah": "Pengenalan Pemrograman",
+      "kode": "130106RP4",
+      "kelas": "TI_PP-7 (B1)",
+      "prodi": "TI",
+      "dosen": "Dosen A",
+      "asisten": [
+        "Asisten A"
+      ],
+      "tipe": "praktikum",
+      "status": "AKTIF"
+    },
+    {
+      "hari": "Senin",
+      "mulai": "07:00",
+      "selesai": "10:20",
+      "lab": "Multimedia",
+      "mata_kuliah": "Jaringan Komputer",
+      "kode": "130305RP4",
+      "kelas": "TI_JARKOM-1 (A1)",
+      "prodi": "TI",
+      "dosen": "Dosen B",
+      "asisten": [
+        "Asisten B"
+      ],
+      "tipe": "praktikum",
+      "status": "AKTIF"
+    },
+    {
+      "hari": "Senin",
+      "mulai": "13:00",
+      "selesai": "16:50",
+      "lab": "Data Science",
+      "mata_kuliah": "Sistem Operasi",
+      "kode": "130305RP5",
+      "kelas": "TI_SO-4 (A4)",
+      "prodi": "TI",
+      "dosen": "Dosen C",
+      "asisten": [],
+      "tipe": "praktikum",
+      "status": "AKTIF"
+    },
+    {
+      "hari": "Selasa",
+      "mulai": "09:40",
+      "selesai": "12:10",
+      "lab": "Computer Network",
+      "mata_kuliah": "Jaringan Komputer",
+      "kode": "130305RP4",
+      "kelas": "TI_JARKOM-2 (A2)",
+      "prodi": "TI",
+      "dosen": "Dosen B",
+      "asisten": [],
+      "tipe": "praktikum",
+      "status": "AKTIF"
+    },
+    {
+      "hari": "Jumat",
+      "mulai": "07:00",
+      "selesai": "09:30",
+      "lab": "Multimedia",
+      "mata_kuliah": "Pemrograman Mobile",
+      "kode": "130407RP3",
+      "kelas": "TI_MOBILE-1 (C2)",
+      "prodi": "TI",
+      "dosen": "Dosen D",
+      "asisten": [],
+      "tipe": "praktikum",
+      "status": "AKTIF"
+    },
+    {
+      "hari": "Sabtu",
+      "mulai": "07:00",
+      "selesai": "10:20",
+      "lab": "Multimedia",
+      "mata_kuliah": "Sistem Operasi",
+      "kode": "130305RP5",
+      "kelas": "TI_SO-2 (A2)",
+      "prodi": "TI",
+      "dosen": "Dosen C",
+      "asisten": [],
+      "tipe": "praktikum",
+      "status": "AKTIF"
+    }
+  ],
+  "laboratorium": [
+    {
+      "slug": "computer-network",
+      "nama": "Computer Network",
+      "kapasitas": 24,
+      "jumlah_pc": 15,
+      "hardware": {
+        "Processor": "Intel Core i7-10700k",
+        "RAM": "DDR4 16 GB",
+        "Jumlah PC": "15 Unit"
+      },
+      "software": [
+        "Cisco Packet Tracer",
+        "VirtualBox"
+      ],
+      "fasilitas": [
+        "Proyektor"
+      ],
+      "jenis": "Praktikum",
+      "status": "Operasional",
+      "deskripsi": "Laboratorium Computer Network."
+    },
+    {
+      "slug": "data-science",
+      "nama": "Data Science",
+      "kapasitas": 26,
+      "jumlah_pc": 26,
+      "hardware": {
+        "Processor": "Intel i7-12700f",
+        "RAM": "DDR4 16 GB",
+        "GPU": "GTX 1650",
+        "Jumlah PC": "26 Unit"
+      },
+      "software": [
+        "Visual Studio Code",
+        "MySQL Workbench",
+        "Postman"
+      ],
+      "fasilitas": [
+        "TV 75 Inch"
+      ],
+      "jenis": "Praktikum",
+      "status": "Operasional",
+      "deskripsi": "Laboratorium Data Science."
+    },
+    {
+      "slug": "iot",
+      "nama": "IoT",
+      "kapasitas": 24,
+      "jumlah_pc": 24,
+      "hardware": {
+        "Processor": "Intel Core i5-7100",
+        "RAM": "DDR4 8 GB",
+        "Jumlah PC": "24 Unit"
+      },
+      "software": [
+        "Arduino IDE"
+      ],
+      "fasilitas": [],
+      "jenis": "Praktikum",
+      "status": "Operasional",
+      "deskripsi": "Laboratorium IoT."
+    },
+    {
+      "slug": "multimedia",
+      "nama": "Multimedia",
+      "kapasitas": 30,
+      "jumlah_pc": 30,
+      "hardware": {
+        "Processor": "Intel i7-12700f",
+        "RAM": "DDR4 16 GB",
+        "Jumlah PC": "30 Unit"
+      },
+      "software": [
+        "Adobe Photoshop",
+        "Adobe Premiere Pro"
+      ],
+      "fasilitas": [
+        "Proyektor"
+      ],
+      "jenis": "Praktikum",
+      "status": "Operasional",
+      "deskripsi": "Laboratorium Multimedia."
+    },
+    {
+      "slug": "riset-1",
+      "nama": "Research Room 1",
+      "jenis": "Riset",
+      "status": "Operasional",
+      "kapasitas": 12,
+      "jumlah_pc": null,
+      "hardware": {},
+      "software": [],
+      "fasilitas": [],
+      "deskripsi": "Research Room 1 adalah laboratorium untuk penelitian dosen dan mahasiswa."
+    }
+  ],
+  "pimpinan": [
+    {
+      "nama": "Kepala A",
+      "jabatan": "Kepala Lab Jaringan dan Pemrograman",
+      "urutan": 1
+    },
+    {
+      "nama": "Laboran B",
+      "jabatan": "Laboran",
+      "urutan": 4
+    }
+  ],
+  "peraturan": [
+    {
+      "judul": "Kehadiran & Akademik",
+      "butir": [
+        "Mahasiswa wajib mengikuti pertemuan di laboratorium minimal 10 kali pertemuan atau 75% dari total 14 kali pertemuan.",
+        "Mahasiswa yang tidak memenuhi syarat kehadiran minimal 10 kali pertemuan tidak diperkenankan mengikuti UAS."
+      ]
+    },
+    {
+      "judul": "Durasi & Toleransi Waktu",
+      "butir": [
+        "Setiap sesi praktikum untuk Mata Kuliah Kurikulum 2025 berlangsung selama 200 menit.",
+        "Toleransi keterlambatan bagi praktikan adalah maksimal 5 menit pada semua sesi."
+      ]
+    },
+    {
+      "judul": "Larangan Umum & Etika",
+      "butir": [
+        "Praktikan diwajibkan bersikap tenang, tertib, dan sopan selama berada dalam ruangan.",
+        "Dilarang merokok, membawa makanan, minuman, senjata tajam, dan senjata api ke dalam ruangan praktikum."
+      ]
+    }
+  ],
+  "sanksi": [
+    {
+      "judul": "Merusak Fasilitas",
+      "butir": [
+        "Praktikan yang merusak peralatan praktikum secara sengaja wajib mengganti kerusakan tersebut."
+      ]
+    },
+    {
+      "judul": "Melanggar Aturan",
+      "butir": [
+        "Praktikan yang tidak mematuhi aturan praktikum tidak diperkenankan mengikuti praktikum."
+      ]
+    }
+  ],
+  "kontak": [
+    {
+      "jenis": "EMAIL",
+      "label": "Email",
+      "nilai": "fikom.iclabs@umi.ac.id",
+      "tautan": null
+    },
+    {
+      "jenis": "LOKASI",
+      "label": "Lokasi",
+      "nilai": "Kampus II UMI, Gedung FIKOM Lt. 2 & 3",
+      "tautan": null
+    }
+  ],
+  "dokumen": [
+    {
+      "jenis": "MODUL",
+      "judul": "Modul Jaringan Komputer",
+      "mata_kuliah": "Jaringan Komputer",
+      "prodi": "TI",
+      "url": "https://example.test/modul/19"
+    },
+    {
+      "jenis": "MODUL",
+      "judul": "Modul Algoritma Pemrograman",
+      "mata_kuliah": "Algoritma Pemrograman",
+      "prodi": "SI",
+      "url": "https://example.test/modul/22"
+    },
+    {
+      "jenis": "SOP",
+      "judul": "Penanganan Barang Rusak",
+      "mata_kuliah": null,
+      "prodi": null,
+      "url": "https://example.test/sop/5"
+    },
+    {
+      "jenis": "FORMAT_PEDOMAN",
+      "judul": "Teknik Penulisan",
+      "mata_kuliah": null,
+      "prodi": null,
+      "url": null
+    }
+  ],
+  "meta": {
+    "sumber": "fixture",
+    "disinkron_pada": "2026-11-10T08:00:00+08:00",
+    "gagal": {}
+  }
+}

@@ -47,3 +47,7 @@ logs/
 
 # Contoh konfigurasi boleh di-commit
 !.env.example
+
+# Hasil sync API ICLabs (dibuat otomatis saat server jalan / python -m app.services.sync)
+data/knowledge_base.json
+data/*.tmp

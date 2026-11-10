@@ -1,0 +1,20 @@
+{
+  "_keterangan": "Data yang tidak tersedia di API ICLabs. Disalin dari halaman https://iclabs.fikom.umi.ac.id/tatatertib (Pedoman & Aturan 2026).",
+  "pakaian": {
+    "pria": [
+      "Berpakaian rapi memakai kemeja putih polos lengan panjang",
+      "Menggunakan celana kain berwarna hitam bukan dari bahan jeans atau semi jeans",
+      "Rambut rapi dan tidak panjang (tidak menyentuh alis, tidak menutupi telinga, dan tidak menyentuh kerah baju)",
+      "Tidak menggunakan aksesori",
+      "Kuku dipotong pendek dan bersih"
+    ],
+    "wanita": [
+      "Berpakaian rapi memakai kemeja tunik putih polos (tidak transparan)",
+      "Memakai Jilbab Segitiga Hitam (bukan pasmina) dan menutupi dada (ukuran 130 × 130 cm)",
+      "Menggunakan Rok Panjang berwarna hitam yang menutupi mata kaki, tidak terbelah, tidak span, dan bukan bahan jeans/semi jeans",
+      "Memakai kaos kaki dengan tinggi minimal 10 cm di atas mata kaki",
+      "Tidak menggunakan make up yang terlalu tebal",
+      "Kuku dipotong pendek dan bersih"
+    ]
+  }
+}

@@ -1,20 +1,23 @@
 from app.services import knowledge_base as kb
-from app.services.responder import NO_INFO, generate_response
+from app.services.responder import NOT_SYNCED, generate_response
 
 
-def test_kb_loaded_on_startup():
-    assert {"jadwal", "aturan", "spesifikasi"} <= kb.KB.keys()
-    assert kb.get("spesifikasi", "pc", "ram") == "8 GB"
+def test_kb_loaded_from_fixture_and_manual():
+    assert {"jadwal", "laboratorium", "peraturan", "sanksi", "kontak", "dokumen"} <= kb.KB.keys()
+    assert kb.get("pakaian", "pria")          # dari data/manual.json
+    assert "_keterangan" not in kb.KB         # field komentar di manual.json diabaikan
     assert kb.get("tidak", "ada", default="-") == "-"
+    assert kb.section("pakaian") == []        # bukan list -> []
 
 
 def test_missing_kb_file_is_handled(tmp_path):
     try:
         assert kb.load_knowledge_base(tmp_path / "tidak-ada.json") is False
-        assert kb.KB == {}
-        assert generate_response("jadwal", "jam buka") == NO_INFO
+        assert "jadwal" not in kb.KB
+        assert "pakaian" in kb.KB              # data manual tetap ada
+        assert generate_response("jadwal", "jadwal senin") == NOT_SYNCED.format(bagian="jadwal")
     finally:
-        assert kb.load_knowledge_base() is True  # pulihkan untuk test lain
+        kb.load_knowledge_base()
 
 
 def test_invalid_json_is_handled(tmp_path):

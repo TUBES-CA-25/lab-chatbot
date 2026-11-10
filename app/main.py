@@ -6,6 +6,10 @@ Jalankan:
 Dokumentasi API otomatis:
     http://127.0.0.1:8000/docs
 """
+import asyncio
+import contextlib
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,11 +21,32 @@ from app.core.config import VIEW_DIR, settings
 from app.core.logger import logger
 from app.api.routes import chat, health
 from app.schemas.common import ErrorResponse
+from app.services.sync import periodic_sync
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Dijalankan sekali saat server start (sebelum yield) dan saat berhenti (setelah yield).
+    Sync API ICLabs berjalan di background agar server langsung bisa melayani
+    request memakai cache data terakhir.
+    """
+    task = None
+    if settings.iclabs_sync_enabled:
+        task = asyncio.create_task(periodic_sync())
+        logger.info(f"Sync API ICLabs aktif (tiap {settings.iclabs_sync_interval_minutes} menit)")
+    yield
+    if task:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
 
 app = FastAPI(
     title="Chatbot ICLABS API",
-    description="Backend chatbot informasi Lab ICLABS FIKOM UMI",
-    version="2.0.0",
+    description="Backend chatbot informasi Lab ICLABS FIKOM UMI. Data bersumber dari API ICLabs.",
+    version="2.1.0",
+    lifespan=lifespan,
     responses={
         422: {"model": ErrorResponse, "description": "Input tidak valid"},
         429: {"model": ErrorResponse, "description": "Terlalu banyak permintaan"},

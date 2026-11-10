@@ -9,30 +9,49 @@ from app.services.matcher import match_category, validate_input
     ("kapan lab tutup", "jadwal"),
     ("jadwal lab hari ini", "jadwal"),
     ("lab dibuka hari apa saja", "jadwal"),
-    ("istirahatnya jam berapa", "jadwal"),
-    ("jadwl lab", "jadwal"),                      # typo
-    ("Selamat pagi, jam berapa lab buka?", "jadwal"),  # sapaan + pertanyaan
+    ("jadwl praktikum", "jadwal"),                      # typo
+    ("Selamat pagi, jam berapa lab buka?", "jadwal"),   # sapaan + pertanyaan
+    ("jadwal hari senin", "jadwal"),
+    ("senin ada praktikum apa", "jadwal"),              # hanya nama hari
+    ("jadwal lab multimedia", "jadwal"),                # jadwal mengalahkan nama lab
+
+    # laboratorium
+    ("berapa jumlah pc?", "laboratorium"),
+    ("spesifikasi lab data science", "laboratorium"),
+    ("ram komputernya berapa", "laboratorium"),
+    ("software apa saja yang terinstall", "laboratorium"),
+    ("lab multimedia", "laboratorium"),                 # hanya nama lab
+    ("daftar lab", "laboratorium"),
 
     # aturan
     ("apa aturan di lab?", "aturan"),
     ("apa sanksinya kalau melanggar", "aturan"),
     ("boleh makan di lab?", "aturan"),
-    ("peraturan lab apa saja", "aturan"),
-    ("atran lab", "aturan"),                       # typo
+    ("berapa minimal kehadiran?", "aturan"),
+    ("boleh terlambat berapa menit", "aturan"),
+    ("aturan pakaian wanita", "aturan"),
+    ("harus sopan?", "aturan"),
+    ("atran lab", "aturan"),                            # typo
 
-    # spesifikasi
-    ("berapa jumlah pc?", "spesifikasi"),
-    ("os apa yang dipakai", "spesifikasi"),
-    ("ram komputernya berapa", "spesifikasi"),
-    ("software apa saja yang terinstall", "spesifikasi"),
-    ("spek pc di lab", "spesifikasi"),
-    ("ada mysql?", "spesifikasi"),
+    # kontak
+    ("kontak lab", "kontak"),
+    ("dimana lokasi lab", "kontak"),
+    ("nomor whatsapp admin", "kontak"),
+
+    # pimpinan
+    ("siapa kepala lab?", "pimpinan"),
+    ("struktur pengelola lab", "pimpinan"),
+
+    # dokumen
+    ("modul jaringan komputer", "dokumen"),            # "jaringan komputer" bukan keyword lab
+    ("sop lab", "dokumen"),
+    ("format penulisan laporan", "dokumen"),
+    ("download logo umi", "dokumen"),
 
     # greeting
     ("halo", "greeting"),
     ("selamat siang", "greeting"),
     ("terima kasih", "greeting"),
-    ("ok", "greeting"),
 
     # tidak dikenali
     ("abc", None),
@@ -45,8 +64,13 @@ def test_match_category(question, expected):
     assert match_category(question) == expected
 
 
+def test_sopan_is_not_sop():
+    # "sopan" = "sop" + "an", tapi keyword pendek tidak dicocokkan lewat imbuhan
+    assert match_category("harus sopan") != "dokumen"
+
+
 def test_tie_between_categories_is_ambiguous():
-    # satu petunjuk jadwal ("jam") dan satu spesifikasi ("komputer") -> jangan menebak
+    # satu petunjuk jadwal ("jam") dan satu laboratorium ("komputer") -> jangan menebak
     assert match_category("jam komputer") is None
 
 

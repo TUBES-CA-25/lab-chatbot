@@ -93,7 +93,10 @@ def test_404_and_405(client):
 def test_health(client):
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json()["status"] == "healthy"
+    body = res.json()
+    assert body["status"] == "healthy"
+    assert body["knowledge_base"]["synced_at"] == "2026-11-10T08:00:00+08:00"
+    assert body["knowledge_base"]["sections"]["laboratorium"] == 5
 
 
 def test_openapi_docs_available(client):

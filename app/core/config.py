@@ -31,7 +31,14 @@ class Settings(BaseSettings):
     fuzzy_threshold: int = 85  # 0-100, ambang typo: "jadwl" -> "jadwal"
     max_input_length: int = 500
     max_history: int = 100
-    kb_file: str = "data/knowledge_base.json"  # relatif terhadap folder proyek
+    kb_file: str = "data/knowledge_base.json"  # hasil sync API (dibuat otomatis)
+    manual_file: str = "data/manual.json"      # data yang tidak ada di API, diisi manual
+
+    # Integrasi API ICLabs
+    iclabs_base_url: str = "https://iclabs.fikom.umi.ac.id"
+    iclabs_sync_enabled: bool = True
+    iclabs_sync_interval_minutes: int = 60
+    iclabs_timeout_seconds: float = 15
 
     # Logging
     log_level: str = "INFO"
@@ -49,6 +56,10 @@ class Settings(BaseSettings):
     @property
     def kb_path(self) -> Path:
         return BASE_DIR / self.kb_file
+
+    @property
+    def manual_path(self) -> Path:
+        return BASE_DIR / self.manual_file
 
     @property
     def log_path(self) -> Path:

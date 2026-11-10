@@ -11,7 +11,9 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.core.config import settings
 
-Category = Optional[Literal["jadwal", "aturan", "spesifikasi", "greeting"]]
+Category = Optional[Literal[
+    "jadwal", "laboratorium", "aturan", "kontak", "pimpinan", "dokumen", "greeting",
+]]
 
 Message = Annotated[
     str,

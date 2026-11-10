@@ -41,3 +41,9 @@ UPGRADE_SUMMARY.md
 VERIFICATION.md
 # Pytest
 .pytest_cache/
+
+# Logs folder
+logs/
+
+# Contoh konfigurasi boleh di-commit
+!.env.example

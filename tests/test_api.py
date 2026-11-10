@@ -4,9 +4,9 @@ from time import monotonic
 import pytest
 from fastapi.testclient import TestClient
 
-from app.dependencies import rate_limiter
+from app.api.deps import rate_limiter
 from app.main import app
-from app.store import conversation_store
+from app.storage.conversation import conversation_store
 
 
 @pytest.fixture

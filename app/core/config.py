@@ -9,8 +9,8 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).resolve().parent.parent  # folder proyek
-FRONTEND_DIR = BASE_DIR / "frontend"
+BASE_DIR = Path(__file__).resolve().parents[2]  # folder proyek (lab-chabot/)
+VIEW_DIR = BASE_DIR / "view"                    # tampilan sederhana yang disajikan backend
 
 
 class Settings(BaseSettings):
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     fuzzy_threshold: int = 85  # 0-100, ambang typo: "jadwl" -> "jadwal"
     max_input_length: int = 500
     max_history: int = 100
-    kb_file: str = "knowledge_base.json"
+    kb_file: str = "data/knowledge_base.json"  # relatif terhadap folder proyek
 
     # Logging
     log_level: str = "INFO"

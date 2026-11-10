@@ -1,17 +1,15 @@
 """
-Pydantic schemas: "kontrak" bentuk data request & response API.
+Schema untuk endpoint chat & history.
 
-FastAPI memakai class ini untuk:
-- memvalidasi body request secara otomatis (pesan kosong, terlalu panjang, bukan teks -> ditolak)
-- membentuk response JSON
-- membuat dokumentasi otomatis di /docs
+Pydantic memakai class ini untuk memvalidasi request, membentuk response,
+dan membuat dokumentasi otomatis di /docs.
 """
 from datetime import datetime
 from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.config import settings
+from app.core.config import settings
 
 Category = Optional[Literal["jadwal", "aturan", "spesifikasi", "greeting"]]
 
@@ -40,13 +38,3 @@ class HistoryItem(BaseModel):
 
 class HistoryResponse(BaseModel):
     history: list[HistoryItem]
-
-
-class HealthResponse(BaseModel):
-    status: str
-    timestamp: datetime
-    active_sessions: int
-
-
-class ErrorResponse(BaseModel):
-    error: str

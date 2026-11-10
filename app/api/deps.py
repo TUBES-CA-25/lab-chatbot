@@ -12,8 +12,8 @@ from typing import Annotated, Optional
 
 from fastapi import Depends, Header, HTTPException, Request
 
-from app.config import settings
-from app.logger import logger
+from app.core.config import settings
+from app.core.logger import logger
 
 
 class RateLimiter:

@@ -13,10 +13,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.config import FRONTEND_DIR, settings
-from app.logger import logger
-from app.routers import chat, health
-from app.schemas import ErrorResponse
+from app.core.config import VIEW_DIR, settings
+from app.core.logger import logger
+from app.api.routes import chat, health
+from app.schemas.common import ErrorResponse
 
 app = FastAPI(
     title="Chatbot ICLABS API",
@@ -78,15 +78,15 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"error": "Maaf, terjadi kesalahan server."})
 
 
-# --- Frontend sederhana (opsional) ------------------------------------------------
-# Selama frontend belum dipisah, backend ikut menyajikannya di "/".
-# Setelah frontend punya server sendiri, bagian ini boleh dihapus.
-if FRONTEND_DIR.is_dir():
-    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+# --- View sederhana (opsional) ----------------------------------------------------
+# Tampilan di folder view/ disajikan di "/" sampai frontend terpisah dibuat.
+# Setelah itu, bagian ini (dan folder view/) boleh dihapus.
+if VIEW_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=VIEW_DIR), name="static")
 
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(FRONTEND_DIR / "index.html")
+        return FileResponse(VIEW_DIR / "index.html")
 
 
 if __name__ == "__main__":

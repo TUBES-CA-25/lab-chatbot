@@ -5,11 +5,12 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from app.dependencies import SessionId, rate_limiter
-from app.logger import logger
-from app.schemas import ChatRequest, ChatResponse, HistoryResponse
-from app.services.chatbot import generate_response, match_category
-from app.store import conversation_store
+from app.api.deps import SessionId, rate_limiter
+from app.core.logger import logger
+from app.schemas.chat import ChatRequest, ChatResponse, HistoryResponse
+from app.services.matcher import match_category
+from app.services.responder import generate_response
+from app.storage.conversation import conversation_store
 
 # Semua endpoint di router ini kena rate limit
 router = APIRouter(tags=["chat"], dependencies=[Depends(rate_limiter)])

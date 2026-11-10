@@ -2,8 +2,8 @@ from datetime import datetime
 
 from fastapi import APIRouter
 
-from app.schemas import HealthResponse
-from app.store import conversation_store
+from app.schemas.health import HealthResponse
+from app.storage.conversation import conversation_store
 
 router = APIRouter(tags=["system"])
 

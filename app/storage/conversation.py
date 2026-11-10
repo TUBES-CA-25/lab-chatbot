@@ -8,8 +8,8 @@ akses ke dict bersama dilindungi Lock.
 from datetime import datetime
 from threading import Lock
 
-from app.config import settings
-from app.schemas import HistoryItem
+from app.core.config import settings
+from app.schemas.chat import HistoryItem
 
 
 class ConversationStore:

@@ -4,7 +4,7 @@ Logging configuration untuk chatbot
 import logging
 import logging.handlers
 
-from app.config import settings
+from app.core.config import settings
 
 
 def setup_logging() -> logging.Logger:

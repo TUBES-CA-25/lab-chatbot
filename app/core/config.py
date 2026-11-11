@@ -10,8 +10,9 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # folder proyek (lab-chabot/)
-VIEW_DIR = BASE_DIR / "view"                    # tampilan sederhana yang disajikan backend
-APP_VERSION = "2.3.0"
+WEB_DIST_DIR = BASE_DIR / "web" / "dist"        # hasil build frontend (npm run build di web/)
+LEGACY_VIEW_DIR = BASE_DIR / "view"             # tampilan lama, cadangan jika web/ belum di-build
+APP_VERSION = "2.4.0"
 
 
 class Settings(BaseSettings):
@@ -55,6 +56,18 @@ class Settings(BaseSettings):
     question_log_dir: str = "data/questions"
     question_log_retention_days: int = 180
     question_log_salt: str = ""  # wajib diisi di produksi; kosong = salt acak per proses
+
+    # Folder tampilan yang disajikan di "/" dan "/static". Kosong = otomatis:
+    # web/dist jika sudah di-build, selain itu view/ (tampilan lama).
+    view_dir: str = ""
+
+    @property
+    def view_path(self) -> Path:
+        if self.view_dir:
+            return BASE_DIR / self.view_dir
+        if (WEB_DIST_DIR / "index.html").is_file():
+            return WEB_DIST_DIR
+        return LEGACY_VIEW_DIR
 
     @property
     def question_log_path(self) -> Path:

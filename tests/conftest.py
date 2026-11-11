@@ -13,4 +13,5 @@ os.environ["KB_FILE"] = "tests/fixtures/knowledge_base.json"
 os.environ["RATE_LIMIT"] = "true"
 os.environ["QUESTION_LOG_ENABLED"] = "false"   # diaktifkan per test ke folder sementara
 os.environ["QUESTION_LOG_SALT"] = "salt-test"
+os.environ["VIEW_DIR"] = "view"   # test tampilan lama tidak bergantung pada build web/
 os.environ["LOG_DIR"] = tempfile.mkdtemp(prefix="chatbot-test-logs-")  # jangan kotori logs/ asli

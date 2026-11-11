@@ -53,3 +53,7 @@ data/*.tmp
 
 # Log pertanyaan pengguna (data evaluasi, jangan di-commit)
 data/questions/
+
+# Frontend (web/)
+web/node_modules/
+web/dist/

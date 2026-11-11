@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Halaman khusus mode dev (`npm run dev`). Produksi memakai index.html dari vite.config.ts -->
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asisten ICLabs (dev)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      body { margin: 0; font-family: Inter, sans-serif; background: #f8fbff; color: #1a202c; }
+      html.night-mode body { background: #0b0f19; color: #f8fafc; }
+      .dev-bar { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; }
+      .dev-bar button { padding: 6px 12px; border-radius: 50px; border: 1px solid #93c5fd; background: #eff6ff; cursor: pointer; }
+      .stage { height: calc(100vh - 60px); }
+    </style>
+  </head>
+  <body>
+    <div class="dev-bar">
+      <strong>Dev:</strong>
+      <button onclick="location.search='?mode=page'">Mode halaman</button>
+      <button onclick="location.search='?mode=widget'">Mode widget</button>
+      <button onclick="document.documentElement.classList.toggle('night-mode'); localStorage.setItem('theme', document.documentElement.classList.contains('night-mode') ? 'night' : 'day')">
+        Siang / malam
+      </button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <script type="module">
+      const mode = new URLSearchParams(location.search).get("mode") || "page";
+      const el = document.createElement("iclabs-chatbot");
+      el.setAttribute("mode", mode);
+      document.getElementById("stage").appendChild(el);
+    </script>
+    <script type="module" src="/src/element.tsx"></script>
+  </body>
+</html>

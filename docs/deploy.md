@@ -39,13 +39,16 @@ git clone -b production https://github.com/TUBES-CA-25/lab-chatbot.git chatbot
 cd chatbot
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-mkdir -p data logs
+mkdir -p data logs web/dist
 sudo chown -R labfikom:www-data /var/www/iclabs.fikom.umi.ac.id/s/chatbot
 ```
 
 Repo bersifat private, jadi server memerlukan akses baca ke repo, misalnya
 **deploy key** read-only di *Settings → Deploy keys* repo `TUBES-CA-25/lab-chatbot`,
 sama seperti repo ICLabs lain.
+
+> **Frontend** (`web/dist`) dikirim oleh GitHub Actions setiap deploy, jadi server **tidak
+> perlu Node.js**. Sebelum deploy pertama, `/chatbot/` menampilkan tampilan lama (`view/`).
 
 ### 1.3 Buat `.env` produksi
 
@@ -109,6 +112,17 @@ sudo systemctl reload apache2
 
 3. Buka `https://iclabs.fikom.umi.ac.id/chatbot/` dan coba bertanya.
 
+### 1.6b Pasang widget di website ICLabs (repo Sumber Daya)
+
+Tambahkan di template footer website (misalnya `app/views/templates/footer.php`):
+
+```html
+<iclabs-chatbot></iclabs-chatbot>
+<script src="https://iclabs.fikom.umi.ac.id/chatbot/static/iclabs-chatbot.js" defer></script>
+```
+
+Widget mengikuti mode siang/malam website secara otomatis (kelas `night-mode`).
+
 ### 1.7 Izinkan GitHub Actions me-restart service
 
 Workflow menjalankan `sudo systemctl restart iclabs-chatbot` tanpa password. Tambahkan
@@ -144,7 +158,7 @@ git push origin main:production
 ```
 kembangkan di main  ──►  test lokal (python -m pytest)  ──►  push/merge ke production
                                                                │
-                         GitHub Actions: test → deploy → health check → notifikasi Telegram
+                         GitHub Actions: build frontend + test → kirim web/dist → deploy → health check → Telegram
 ```
 
 ```bash
@@ -205,3 +219,5 @@ git push origin production
 | Semua pengguna kena "Terlalu banyak permintaan" | `--proxy-headers` tidak aktif, jadi semua request terlihat dari 127.0.0.1 |
 | Bot menjawab "data belum tersedia" | Sync gagal: lihat `failed_sources` di `/api/health`, coba sync manual |
 | Workflow gagal di langkah restart | Aturan sudoers (§1.7) belum dipasang |
+| `/chatbot/` masih tampilan lama | `web/dist` belum terkirim: cek langkah *Upload Frontend to Server* di Actions |
+| Widget tidak muncul di website ICLabs | Cek console browser; pastikan URL script `/chatbot/static/iclabs-chatbot.js` bisa dibuka |

@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.config import APP_VERSION, VIEW_DIR, settings
+from app.core.config import APP_VERSION, settings
 from app.core.logger import logger
 from app.api.routes import chat, health
 from app.schemas.common import ErrorResponse
@@ -103,10 +103,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"error": "Maaf, terjadi kesalahan server."})
 
 
-# --- View sederhana (opsional) ----------------------------------------------------
-# Tampilan di folder view/ disajikan di "/" sampai frontend terpisah dibuat.
-# Setelah itu, bagian ini (dan folder view/) boleh dihapus.
+# --- Tampilan --------------------------------------------------------------------------
+# "/" dan "/static" menyajikan web/dist (hasil build frontend Preact) jika ada,
+# selain itu view/ (tampilan lama). Lihat settings.view_path dan README bagian Frontend.
+VIEW_DIR = settings.view_path
 if VIEW_DIR.is_dir():
+    logger.info(f"Menyajikan tampilan dari {VIEW_DIR}")
     app.mount("/static", StaticFiles(directory=VIEW_DIR), name="static")
 
     @app.get("/", include_in_schema=False)

@@ -9,7 +9,8 @@ jadi jawaban chatbot selalu mengikuti data terbaru di sistem ICLabs.
 
 - **Backend:** FastAPI (Python 3.12)
 - **Pemahaman pertanyaan:** rule-based (keyword, imbuhan bahasa Indonesia, toleransi typo dengan RapidFuzz)
-- **Tampilan:** halaman HTML/JS sederhana di folder `view/`, disajikan oleh backend
+- **Tampilan:** Web Component `<iclabs-chatbot>` (Preact + TypeScript + Vite + Tailwind v4) di `web/`,
+  bisa sebagai halaman penuh atau widget melayang di website ICLabs
 - **Produksi:** `https://iclabs.fikom.umi.ac.id/chatbot/`, panduan di [docs/deploy.md](docs/deploy.md)
 - **Pengumpulan pertanyaan:** pertanyaan disimpan tanpa identitas sebagai data evaluasi, lihat
   [docs/plan-pengumpulan-pertanyaan.md](docs/plan-pengumpulan-pertanyaan.md)
@@ -59,6 +60,22 @@ uvicorn app.main:app --reload
 
 Saat server menyala, data langsung disinkron dari API ICLabs di background, lalu
 diulang setiap 60 menit. Server bisa langsung melayani request memakai data sync terakhir.
+
+### Frontend (`web/`)
+
+Tampilan dibuat dengan **Preact + TypeScript + Vite + Tailwind CSS v4** sebagai satu
+Web Component `<iclabs-chatbot>`. Warna, font, dan mode siang/malam mengikuti website
+ICLabs (Sumber Daya). Lihat [bagian Frontend](#frontend) untuk detailnya.
+
+```powershell
+cd web
+npm install          # sekali saja
+npm run dev          # http://localhost:5173, request /api diteruskan ke backend :8000
+npm run build        # hasil di web/dist, otomatis disajikan backend di "/"
+```
+
+Jalankan backend (`uvicorn app.main:app --reload`) di terminal lain saat `npm run dev`.
+Jika `web/dist` belum ada, backend menyajikan tampilan lama di `view/`.
 
 ### Sync data manual
 
@@ -113,7 +130,8 @@ lab-chatbot/
 │   ├── knowledge_base.json      # hasil sync, dibuat otomatis dan tidak di-commit
 │   ├── manual.json              # data yang tidak ada di API (aturan pakaian)
 │   └── questions/               # log pertanyaan, dibuat otomatis dan tidak di-commit
-├── view/                        # tampilan sederhana (index.html, script.js, style.css)
+├── web/                         # frontend Preact + TS + Vite + Tailwind v4 (lihat bagian Frontend)
+├── view/                        # tampilan lama, cadangan jika web/ belum di-build
 ├── tests/                       # pytest; memakai data fixture dan API palsu
 ├── deploy/                      # systemd service + konfigurasi Apache
 ├── .github/workflows/deploy.yml # deploy otomatis saat push ke branch production
@@ -283,6 +301,54 @@ dan contohnya di [.env.example](.env.example).
 | `QUESTION_LOG_SALT` | (kosong) | **Wajib diisi di produksi**; dipakai untuk hash session id |
 
 > Untuk produksi, jangan jalankan dengan `--reload` atau `DEBUG=True`. Lihat [docs/deploy.md](docs/deploy.md).
+
+---
+
+## Frontend
+
+```
+web/
+├── src/
+│   ├── element.tsx            # mendaftarkan <iclabs-chatbot> (Shadow DOM + CSS)
+│   ├── styles.css             # Tailwind v4 + design token ICLabs
+│   ├── components/
+│   │   ├── App.tsx            # state percakapan, mode halaman / widget
+│   │   ├── ChatPanel.tsx      # header, daftar pesan, saran cepat, input
+│   │   ├── MessageBubble.tsx  # gelembung pesan, indikator mengetik
+│   │   └── icons.tsx          # ikon SVG inline
+│   └── lib/
+│       ├── api.ts             # klien /api/chat, /api/history, session id
+│       ├── linkify.tsx        # URL di jawaban menjadi link aman
+│       └── theme.ts           # ikut kelas night-mode website ICLabs
+├── index.html                 # halaman khusus npm run dev
+└── vite.config.ts             # build satu file iclabs-chatbot.js + index.html
+```
+
+| | |
+|---|---|
+| Ukuran | sekitar 16 KB gzip (JS + CSS) |
+| Isolasi gaya | Shadow DOM: tidak bentrok dengan Tailwind/CSS website ICLabs |
+| Warna | navy `#1e3a8a`, biru `#2563eb`, gradien `#2563eb → #1d4ed8`, font Inter |
+| Mode malam | mengikuti kelas `night-mode` di `<html>` website ICLabs |
+| Keamanan | teks dirender sebagai teks; hanya URL `http(s)` yang dijadikan link |
+
+### Memasang di website ICLabs
+
+Tambahkan di template footer website (misalnya `app/views/templates/footer.php` repo Sumber Daya):
+
+```html
+<iclabs-chatbot></iclabs-chatbot>
+<script src="https://iclabs.fikom.umi.ac.id/chatbot/static/iclabs-chatbot.js" defer></script>
+```
+
+Hasilnya adalah tombol chat melayang di pojok kanan bawah (layar penuh di HP). Alamat API
+ditebak otomatis dari lokasi script (`/chatbot/static/…` menjadi `/chatbot/api/`).
+
+| Atribut | Fungsi |
+|---|---|
+| `mode="widget"` (default) / `mode="page"` | Tombol melayang, atau tampilan penuh |
+| `open` | Widget langsung terbuka saat halaman dimuat |
+| `api-base="…"` | Alamat API lain (jarang diperlukan) |
 
 ---
 

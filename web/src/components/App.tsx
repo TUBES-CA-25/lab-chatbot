@@ -8,7 +8,9 @@ import type { Message, Role } from "./MessageBubble";
 export type Mode = "page" | "widget";
 
 let nextId = 1;
-const msg = (role: Role, text: string, time = new Date()): Message => ({ id: nextId++, role, text, time });
+const msg = (role: Role, text: string, time = new Date(), suggestions?: Message["suggestions"]): Message => ({
+  id: nextId++, role, text, time, suggestions,
+});
 
 export function App({ mode, apiBase, startOpen = false }: { mode: Mode; apiBase: string; startOpen?: boolean }) {
   const api = useMemo(() => new ChatApi(apiBase), [apiBase]);
@@ -39,7 +41,7 @@ export function App({ mode, apiBase, startOpen = false }: { mode: Mode; apiBase:
     setBusy(true);
     try {
       const reply = await api.send(text);
-      setMessages((m) => [...m, msg("bot", reply.response)]);
+      setMessages((m) => [...m, msg("bot", reply.response, new Date(), reply.suggestions)]);
     } catch (e) {
       const text = e instanceof ApiError ? e.message : "Maaf, terjadi kesalahan. Silakan coba lagi.";
       setMessages((m) => [...m, msg("error", text)]);

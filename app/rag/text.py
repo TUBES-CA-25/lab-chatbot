@@ -13,6 +13,8 @@ STOPWORDS = {
     "kalau", "jika", "kalo", "saya", "aku", "kami", "kita", "kak", "kakak", "mas", "mbak",
     "ini", "itu", "ada", "saja", "aja", "dong", "ya", "yg", "nya", "juga", "bisa", "boleh",
     "harus", "tolong", "mohon", "minta", "mau", "ingin", "tidak", "tak", "gak", "nggak",
+    "bukan", "maksud", "maksudnya", "belum", "sudah", "udah", "sedang", "lagi", "akan", "kenapa",
+    "mengapa", "sih", "deh", "kok", "nih", "tuh", "gitu", "gini", "begitu", "tahu", "tau",
     "the", "of", "and",
 }
 
@@ -20,6 +22,7 @@ _SUFFIXES = ("kah", "lah", "pun", "nya", "kan", "an", "i")
 _PREFIXES = ("meng", "meny", "peng", "peny", "mem", "men", "pem", "pen", "ter", "ber", "per",
              "me", "pe", "di", "ke", "se")
 _MIN_STEM = 4
+_URL_OR_EMAIL = re.compile(r"https?://\S+|www\.\S+|\S+@\S+")
 
 
 def stem(word: str) -> str:
@@ -41,10 +44,12 @@ def stem(word: str) -> str:
 def analyze(text: str) -> list[str]:
     """Teks -> daftar token ter-stem (tanpa stopword). Dipakai untuk query DAN dokumen."""
     text = text.lower().replace("'", "").replace("’", "")
+    # URL & alamat email hanya menambah kata acak ("drive", "google", "com"), bukan isi
+    text = _URL_OR_EMAIL.sub(" ", text)
     tokens = re.findall(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", text)
     out = []
     for tok in tokens:
-        if tok in STOPWORDS:
+        if tok in STOPWORDS or (len(tok) == 1 and tok.isalpha()):   # huruf tunggal terlalu umum
             continue
         out.append(tok)
         # kode seperti "ti_so-2" juga dipecah agar "so-2" / "so" tetap bisa ditemukan

@@ -29,7 +29,8 @@ class QuestionLog:
         return self.directory / f"{when:%Y-%m}.jsonl"
 
     def record(self, *, question: str, category: str | None, answered: bool,
-               session_id: str | None, source: str = "rule", now: datetime | None = None) -> None:
+               session_id: str | None, source: str = "rule", references: list[str] | None = None,
+               now: datetime | None = None) -> None:
         if not self.enabled:
             return
         now = now or datetime.now(WITA)
@@ -39,6 +40,7 @@ class QuestionLog:
             "kategori": category,
             "terjawab": answered,
             "sumber": source,
+            "referensi": references or [],
             "sesi": hash_session(session_id),
             "versi_bot": APP_VERSION,
         }

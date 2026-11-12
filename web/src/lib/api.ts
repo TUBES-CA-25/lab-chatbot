@@ -5,10 +5,21 @@
 export type Category =
   | "jadwal" | "laboratorium" | "aturan" | "kontak" | "pimpinan" | "dokumen" | "asisten" | "greeting" | null;
 
+/** rule = rule-based, retrieval = dari pencarian data, suggest = saran, fallback = tidak paham */
+export type Source = "rule" | "retrieval" | "suggest" | "fallback";
+
+export interface Suggestion {
+  label: string;
+  message: string;
+}
+
 export interface ChatReply {
   response: string;
   category: Category;
   session_id: string;
+  source?: Source;
+  references?: string[];
+  suggestions?: Suggestion[];
 }
 
 export interface HistoryItem {

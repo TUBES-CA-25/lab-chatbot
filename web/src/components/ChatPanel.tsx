@@ -85,7 +85,15 @@ export function ChatPanel({ messages, busy, onSend, onClear, onClose }: Props) {
       {/* Pesan */}
       <div ref={listRef} class="flex-1 space-y-4 overflow-y-auto px-4 py-5" aria-live="polite" aria-relevant="additions">
         {messages.length === 0 && <Welcome />}
-        {messages.map((m) => <MessageBubble key={m.id} message={m} />)}
+        {messages.map((m, i) => (
+          <MessageBubble
+            key={m.id}
+            message={m}
+            // saran hanya aktif di pesan terakhir, agar riwayat lama tidak bisa diklik ulang
+            onSuggest={i === messages.length - 1 ? onSend : undefined}
+            disabled={busy}
+          />
+        ))}
         {busy && <TypingBubble />}
       </div>
 

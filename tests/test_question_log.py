@@ -28,6 +28,7 @@ def test_record_writes_redacted_jsonl(tmp_path):
         "kategori": "aturan",
         "terjawab": True,
         "sumber": "rule",
+        "referensi": [],
         "sesi": rows[0]["sesi"],
         "versi_bot": rows[0]["versi_bot"],
     }]
@@ -85,6 +86,15 @@ def test_chat_records_question(logging_client):
     rows = [r for f in folder.glob("*.jsonl") for r in read_lines(f)]
     assert [(r["kategori"], r["terjawab"]) for r in rows] == [("jadwal", True), (None, False)]
     assert rows[1]["pertanyaan"] == "siapa presiden indonesia? saya [EMAIL]"
+    assert [(r["sumber"], r["referensi"]) for r in rows] == [("rule", []), ("fallback", [])]
+
+
+def test_chat_records_retrieval_source(logging_client):
+    client, folder = logging_client
+    client.post("/api/chat", json={"message": "boleh ngemil di dalam ruangan praktikum?"})
+    row = [r for f in folder.glob("*.jsonl") for r in read_lines(f)][0]
+    assert row["sumber"] == "retrieval" and row["terjawab"] is True
+    assert row["referensi"] == ["peraturan:larangan-umum-etika"]
 
 
 def test_chat_survives_log_failure(logging_client, monkeypatch):

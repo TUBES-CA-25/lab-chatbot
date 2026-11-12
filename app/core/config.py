@@ -12,7 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parents[2]  # folder proyek (lab-chabot/)
 WEB_DIST_DIR = BASE_DIR / "web" / "dist"        # hasil build frontend (npm run build di web/)
 LEGACY_VIEW_DIR = BASE_DIR / "view"             # tampilan lama, cadangan jika web/ belum di-build
-APP_VERSION = "2.4.0"
+APP_VERSION = "2.5.0"
 
 
 class Settings(BaseSettings):
@@ -56,6 +56,14 @@ class Settings(BaseSettings):
     question_log_dir: str = "data/questions"
     question_log_retention_days: int = 180
     question_log_salt: str = ""  # wajib diisi di produksi; kosong = salt acak per proses
+
+    # Fallback retrieval untuk pertanyaan yang tidak dikenali rule-based (app/rag/fallback.py).
+    # Ambang dikalibrasi 12 Nov 2026 (docs/pengujian/05-fallback-retrieval.md).
+    retrieval_fallback_enabled: bool = True
+    retrieval_answer_min: float = 0.35     # keyakinan minimal untuk langsung menjawab
+    retrieval_answer_margin: float = 0.30  # chunk teratas harus unggul >= 30% dari chunk kedua
+    retrieval_suggest_min: float = 0.12    # keyakinan minimal untuk menawarkan saran
+    retrieval_max_suggestions: int = 3
 
     # Folder tampilan yang disajikan di "/" dan "/static". Kosong = otomatis:
     # web/dist jika sudah di-build, selain itu view/ (tampilan lama).

@@ -121,3 +121,21 @@ def test_health(client):
 def test_openapi_docs_available(client):
     assert client.get("/docs").status_code == 200
     assert "/api/chat" in client.get("/openapi.json").json()["paths"]
+
+
+def test_chat_response_has_source_fields(client):
+    rule = client.post("/api/chat", json={"message": "jadwal hari senin"}).json()
+    assert rule["source"] == "rule" and rule["references"] == [] and rule["suggestions"] == []
+
+    found = client.post("/api/chat", json={"message": "boleh ngemil di dalam ruangan praktikum?"}).json()
+    assert found["source"] == "retrieval" and found["category"] == "aturan"
+    assert found["references"] == ["peraturan:larangan-umum-etika"]
+
+
+def test_suggestion_click_is_answered(client):
+    data = client.post("/api/chat", json={"message": "lab yang bisa buat ngoding"}).json()
+    assert data["source"] == "suggest" and data["suggestions"]
+    first = data["suggestions"][0]
+    assert set(first) == {"label", "message"}
+    clicked = client.post("/api/chat", json={"message": first["message"]}).json()
+    assert clicked["source"] == "rule" and not clicked["response"].startswith("Maaf")

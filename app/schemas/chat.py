@@ -25,10 +25,25 @@ class ChatRequest(BaseModel):
     message: Message = Field(examples=["Jam berapa lab buka?"])
 
 
+Source = Literal["rule", "retrieval", "suggest", "fallback"]
+
+
+class Suggestion(BaseModel):
+    label: str = Field(description="Teks tombol saran")
+    message: str = Field(description="Pertanyaan yang dikirim saat tombol diklik")
+
+
 class ChatResponse(BaseModel):
     response: str
     category: Category
     session_id: str = Field(description="Simpan dan kirim lagi lewat header X-Session-ID")
+    source: Source = Field(
+        "rule",
+        description="rule = dijawab rule-based; retrieval = dijawab dari pencarian data; "
+                    "suggest = bot menawarkan saran; fallback = tidak paham",
+    )
+    references: list[str] = Field(default_factory=list, description="ID potongan data yang dipakai")
+    suggestions: list[Suggestion] = Field(default_factory=list, description="Saran 'Maksud Anda...?'")
 
 
 class HistoryItem(BaseModel):

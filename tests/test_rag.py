@@ -30,6 +30,12 @@ def test_analyze_drops_stopwords_and_splits_codes():
     assert {"ti_so-2", "so", "a2", "jadwal"} <= set(terms)
 
 
+def test_analyze_ignores_urls_emails_and_single_letters():
+    terms = analyze("Modul https://drive.google.com/file/d/1aO9 hubungi a@b.com kelas A B2 room 2")
+    assert {"modul", "b2", "2"} <= set(terms)              # angka tunggal tetap (nomor ruang)
+    assert not {"drive", "google", "com", "a", "b"} & set(terms)
+
+
 # --- chunking ------------------------------------------------------------------------------
 
 @pytest.fixture

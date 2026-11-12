@@ -252,9 +252,18 @@ X-Session-ID: 6f1c...            (opsional; tidak perlu pada request pertama)
 {
   "response": "Jadwal hari Senin (11 sesi):\n• 07:00–10:20 Pengenalan Pemrograman – TI_PP-9 (B3) @ Computer Vision\n...",
   "category": "jadwal",
-  "session_id": "6f1c..."
+  "session_id": "6f1c...",
+  "source": "rule",
+  "references": [],
+  "suggestions": []
 }
 ```
+
+| Field | Isi |
+|---|---|
+| `source` | `rule` = dijawab rule-based; `retrieval` = pertanyaan tidak dikenali, dijawab dari pencarian data; `suggest` = bot belum yakin dan menawarkan saran; `fallback` = tidak paham |
+| `references` | ID potongan data yang dipakai (mis. `peraturan:durasi-toleransi-waktu`) |
+| `suggestions` | Saran `{"label", "message"}` saat `source=suggest`. Kirim `message` sebagai pertanyaan berikutnya saat tombol diklik |
 
 Simpan `session_id` dari response, lalu kirim ulang lewat header `X-Session-ID`
 agar riwayat percakapan tersambung.
@@ -393,6 +402,7 @@ Test tidak butuh internet dan hasilnya selalu sama:
 | `test_sync.py` | Normalisasi data API, ketahanan saat gagal, field pribadi tidak tersimpan |
 | `test_asisten.py` | Kategori asisten: kelas, profil, nama ambigu, keahlian, koordinator |
 | `test_rag.py` | Stemming, chunking, peringkat BM25, kamus sinonim, indeks ulang setelah sync |
+| `test_fallback.py` | Router rule-based → retrieval: jawaban, saran "Maksud Anda…?", fallback |
 | `test_api.py` | Endpoint HTTP, validasi, session, rate limit |
 | `test_privacy.py` | Penyamaran email, nomor HP, NIM; hash session |
 | `test_question_log.py` | Log pertanyaan anonim, retensi, kegagalan tulis tidak menggagalkan chat |

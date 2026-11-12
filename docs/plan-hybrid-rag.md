@@ -1,6 +1,6 @@
 # Rencana: Chatbot Hybrid (Rule-based + RAG)
 
-**Status:** rencana, belum dikerjakan
+**Status:** Fase 1 tanpa LLM selesai (12 Nov 2026, v2.5.0); Fase 2 (LLM) ditunda
 **Dibuat:** 10 November 2026
 
 ## 1. Latar belakang
@@ -91,6 +91,13 @@ Perkiraannya sekitar 80 chunk. Chunk dibuat ulang setiap kali sync selesai.
 >
 > **Putaran 2 (12 Nov 2026):** BM25 + kamus sinonim (`app/rag/synonyms.py`) mencapai 95% Hit@1,
 > di atas Gemma (88%), tanpa biaya server. **Fase 1 memakai BM25 + sinonim**; Gemma tetap opsi.
+
+> **Fase 1 tanpa LLM (12 Nov 2026):** atas keputusan untuk belum memakai provider LLM, jalur
+> "LLM" di §3 sementara diganti **fallback retrieval**: chunk yang yakin dijawab dengan template
+> rule-based (`source: retrieval`), yang ragu ditawarkan sebagai tombol "Maksud Anda…?"
+> (`source: suggest`). Kode: `app/services/answer.py`, `app/rag/fallback.py`. Hasil pengujian:
+> [pengujian/05-fallback-retrieval.md](pengujian/05-fallback-retrieval.md). LLM nanti
+> disambungkan di titik yang sama.
 
 Karena datanya kecil, **vector database tidak diperlukan**. Ada dua pilihan, dan yang
 disarankan adalah mulai dari A:

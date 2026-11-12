@@ -44,6 +44,7 @@ Satu baris per pertanyaan, format JSON Lines (`data/questions/YYYY-MM.jsonl`):
   "kategori": "aturan",
   "terjawab": true,
   "sumber": "rule",
+  "referensi": [],
   "sesi": "3f9a1c…",
   "versi_bot": "2.1.0"
 }
@@ -55,7 +56,8 @@ Satu baris per pertanyaan, format JSON Lines (`data/questions/YYYY-MM.jsonl`):
 | `pertanyaan` | Teks pertanyaan **setelah** data pribadi disamarkan (§4) |
 | `kategori` | Hasil matcher; `null` jika tidak dikenali |
 | `terjawab` | `false` jika kategori `null` atau data bagian tersebut belum tersinkron |
-| `sumber` | `rule` (sekarang); nanti `llm` untuk jalur hybrid |
+| `sumber` | `rule`, `retrieval` (dijawab dari pencarian data), `suggest` (bot menawarkan saran), atau `fallback` (tidak paham). Sejak v2.5.0; nanti `llm` untuk jalur LLM |
+| `referensi` | ID potongan data yang dipakai jalur `retrieval`/`suggest` (mis. `peraturan:durasi-toleransi-waktu`), untuk mengecek apakah jawabannya tepat |
 | `sesi` | Hash session id (§4), untuk mengelompokkan pertanyaan lanjutan dalam satu percakapan |
 | `versi_bot` | Untuk membandingkan kinerja antar versi |
 

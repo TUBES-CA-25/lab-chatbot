@@ -1,7 +1,7 @@
 # 01. Pengujian Unit & Integrasi Backend
 
-**Tanggal terakhir dijalankan:** 12 November 2026
-**Versi aplikasi:** 2.4.0 + retriever BM25 dan kamus sinonim (belum di-commit saat dijalankan)
+**Tanggal terakhir dijalankan:** 12 November 2026 (setelah Fase 1)
+**Versi aplikasi:** 2.5.0 (Fase 1 hybrid: fallback retrieval)
 **Alat:** pytest 9.2.0
 **Indeks pengujian:** [README](README.md)
 
@@ -59,27 +59,28 @@ python -m pytest -x                       # berhenti di kegagalan pertama
 | File | Jumlah | Yang diuji |
 |---|---|---|
 | [test_matcher.py](../../tests/test_matcher.py) | 43 | Penentuan kategori dari ~40 variasi pertanyaan, termasuk typo ("jadwl", "atran"), imbuhan, kata yang mirip ("sopan" ≠ "sop", "bukan" ≠ "buka"), seri antar kategori, input terlalu panjang |
-| [test_rag.py](../../tests/test_rag.py) | 38 | Stemming, tokenisasi kode kelas, isi dan ID chunk, peringkat BM25, filter section, indeks dibangun ulang setelah sync, **kamus sinonim** (bobot, frasa, tidak cocok di dalam kata lain) |
+| [test_fallback.py](../../tests/test_fallback.py) | 41 | Router Fase 1: pemetaan setiap chunk ke pertanyaan rule-based, jawaban retrieval, saran, fallback di luar topik, pengaturan mati, retrieval error. Lihat [05](05-fallback-retrieval.md) |
+| [test_rag.py](../../tests/test_rag.py) | 39 | Stemming, tokenisasi kode kelas, URL/email/huruf tunggal diabaikan, isi dan ID chunk, peringkat BM25, filter section, indeks dibangun ulang setelah sync, **kamus sinonim** (bobot, frasa, tidak cocok di dalam kata lain) |
 | [test_asisten.py](../../tests/test_asisten.py) | 33 | Kategori asisten: deteksi kelas dan nama, peran asisten per kelas, profil dan jadwal tugas, nama ambigu, pencarian keahlian, koordinator, ringkasan |
 | [test_responder.py](../../tests/test_responder.py) | 27 | Isi jawaban per kategori: jadwal (per hari, lab, mata kuliah, "hari ini"), lab (daftar, detail, hanya software/hardware), aturan, sanksi, pakaian, kontak, pimpinan, dokumen, data belum tersinkron |
 | [test_entities.py](../../tests/test_entities.py) | 18 | Deteksi hari (termasuk "hari ini"/"besok" zona WITA), alias lab, mata kuliah (nama terpanjang menang), lab vs mata kuliah |
-| [test_api.py](../../tests/test_api.py) | 16 | Endpoint `/api/chat`, `/api/history`, `/api/health`, validasi input, JSON rusak, session terpisah, rate limit, 404/405, dokumentasi OpenAPI, aplikasi di balik proxy `/chatbot` |
+| [test_api.py](../../tests/test_api.py) | 18 | Endpoint `/api/chat`, `/api/history`, `/api/health`, validasi input, JSON rusak, session terpisah, rate limit, 404/405, dokumentasi OpenAPI, aplikasi di balik proxy `/chatbot`, field `source`/`references`/`suggestions`, klik saran |
 | [test_privacy.py](../../tests/test_privacy.py) | 15 | Penyamaran email, nomor HP, NIM; teks biasa tidak berubah; hash session |
-| [test_question_log.py](../../tests/test_question_log.py) | 8 | Log JSONL tersamarkan, satu file per bulan, hapus file kedaluwarsa, error tulis tidak menggagalkan chat, log aplikasi tidak memuat pertanyaan mentah |
+| [test_question_log.py](../../tests/test_question_log.py) | 9 | Log JSONL tersamarkan, satu file per bulan, hapus file kedaluwarsa, error tulis tidak menggagalkan chat, log aplikasi tidak memuat pertanyaan mentah, `sumber` & `referensi` tercatat |
 | [test_sync.py](../../tests/test_sync.py) | 5 | Lihat [02-integrasi-api-iclabs.md](02-integrasi-api-iclabs.md) |
 | [test_knowledge_base.py](../../tests/test_knowledge_base.py) | 3 | Pemuatan data fixture + manual, file hilang, JSON rusak |
 | [test_web_build.py](../../tests/test_web_build.py) | 2 | Hasil build frontend memakai path relatif dan mendefinisikan web component. **Dilewati** jika `web/dist` belum di-build |
-| **Total** | **208** | |
+| **Total** | **253** | |
 
 ## Hasil
 
 ```
-208 passed, 1 warning in 1.01s
+253 passed, 1 warning in 1.34s
 ```
 
 | Status | Jumlah |
 |---|---|
-| ✅ Lulus | 208 |
+| ✅ Lulus | 253 |
 | ❌ Gagal | 0 |
 | ⚠️ Peringatan | 1: `StarletteDeprecationWarning` dari `fastapi.testclient` (menyarankan `httpx2`). Tidak memengaruhi aplikasi; pemasangan `httpx2` sempat ditolak, jadi dibiarkan |
 
@@ -90,6 +91,7 @@ python -m pytest -x                       # berhenti di kegagalan pertama
 | Rencana hybrid ditulis (fitur rule-based dasar) | 110 |
 | + log pertanyaan, privasi, fitur asisten, frontend, chunking dan BM25 | 198 |
 | + kamus sinonim (12 Nov 2026) | 208 |
+| + Fase 1: fallback retrieval dan saran (12 Nov 2026) | 253 |
 
 ## Bug yang ditemukan lewat pengujian
 

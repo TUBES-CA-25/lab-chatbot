@@ -8,10 +8,11 @@ memakai [templat](#templat-dokumen-pengujian-baru) di bawah.
 
 | No | Pengujian | Jenis | Cara | Terakhir dijalankan | Hasil |
 |---|---|---|---|---|---|
-| 01 | [Unit & integrasi backend](01-unit-integrasi.md) | Otomatis (pytest) | Lokal + CI setiap deploy | 12 Nov 2026 | ✅ 208 lulus, 0 gagal |
-| 02 | [Integrasi API ICLabs (sync)](02-integrasi-api-iclabs.md) | Otomatis (API palsu) + manual (API production) | Lokal | 11 Nov 2026 | ✅ 8 sumber tersinkron; 3 masalah data dicatat |
+| 01 | [Unit & integrasi backend](01-unit-integrasi.md) | Otomatis (pytest) | Lokal + CI setiap deploy | 12 Nov 2026 | ✅ 253 lulus, 0 gagal |
+| 02 | [Integrasi API ICLabs (sync)](02-integrasi-api-iclabs.md) | Otomatis (API palsu) + manual (API production) | Lokal | 11 Nov 2026 | ✅ 9 sumber tersinkron; 3 masalah data dicatat |
 | 03 | [Tampilan web (UI)](03-tampilan-web.md) | Manual visual (screenshot) + otomatis (cek build) | Lokal, Chrome headless | 11 Nov 2026 | ✅ 1 bug tema ditemukan dan diperbaiki |
 | 04 | [Eksperimen retrieval (BM25 vs embedding)](04-eksperimen-retrieval.md) | Eksperimen | Lokal, CPU laptop | 12 Nov 2026 | BM25 + sinonim 95% Hit@1, Gemma 88% |
+| 05 | [Fallback retrieval (Fase 1 hybrid)](05-fallback-retrieval.md) | Otomatis (pytest) + evaluasi router + screenshot | Lokal | 12 Nov 2026 | ✅ 9/9 pertanyaan yang dulu gagal kini dijawab/diberi saran benar; 0 jawaban untuk 18 pertanyaan di luar topik |
 
 ## Menjalankan semua pengujian otomatis
 

@@ -29,11 +29,14 @@ class BM25Index:
         self.k1, self.b = k1, b
         # judul ikut diindeks (dua kali) agar kata di judul sedikit lebih berbobot
         self._tf = [Counter(analyze(f"{c.title} {c.title} {c.text}")) for c in chunks]
+        self._pos = {c.id: i for i, c in enumerate(chunks)}
         self._len = [sum(tf.values()) for tf in self._tf]
         self._avg = (sum(self._len) / len(self._len)) if self._len else 0.0
         df = Counter(term for tf in self._tf for term in tf)
         n = len(chunks)
         self._idf = {t: math.log((n - f + 0.5) / (f + 0.5) + 1.0) for t, f in df.items()}
+        # kata yang tidak ada di data dianggap paling langka (lihat confidence)
+        self._max_idf = max(self._idf.values(), default=0.0)
 
     def score(self, query_terms: dict[str, float], i: int) -> float:
         """query_terms: {term: bobot}; bobot 1.0 untuk kata user, lebih kecil untuk sinonim"""
@@ -47,15 +50,43 @@ class BM25Index:
             s += weight * self._idf.get(term, 0.0) * f * (self.k1 + 1) / (f + norm)
         return s
 
-    def search(self, query: str, k: int = 5, sections: set[str] | None = None,
-               synonyms: bool = True) -> list[Hit]:
+    @staticmethod
+    def query_terms(query: str, synonyms: bool = True) -> dict[str, float]:
         """synonyms=True: query diperluas dengan kamus sinonim (app/rag/synonyms.py)"""
         if synonyms:
-            terms = expand(query)
-        else:
-            terms = {}
-            for t in analyze(query):
-                terms[t] = terms.get(t, 0.0) + 1.0
+            return expand(query)
+        terms: dict[str, float] = {}
+        for t in analyze(query):
+            terms[t] = terms.get(t, 0.0) + 1.0
+        return terms
+
+    def confidence(self, query: str, score: float, synonyms: bool = True) -> float:
+        """
+        Skor BM25 dinormalisasi ke 0..1: seberapa besar bagian query yang cocok.
+
+        Pembaginya adalah skor tertinggi yang mungkin untuk query ini (setiap kata cocok
+        dengan frekuensi tak hingga). Kata yang tidak ada di data sama sekali dihitung
+        dengan IDF tertinggi, sehingga pertanyaan di luar topik ("resep kue lab")
+        mendapat keyakinan rendah walau satu katanya cocok.
+        """
+        ceiling = sum(w * self._idf.get(t, self._max_idf) * (self.k1 + 1)
+                      for t, w in self.query_terms(query, synonyms).items())
+        return min(score / ceiling, 1.0) if ceiling > 0 else 0.0
+
+    def best_matched_idf(self, query: str, chunk_id: str, synonyms: bool = True) -> float:
+        """
+        IDF tertinggi dari kata query yang benar-benar ada di chunk ini.
+        Rendah (< 1) berarti chunk hanya cocok lewat kata umum seperti "lab" atau "jadwal".
+        """
+        i = self._pos.get(chunk_id)
+        if i is None:
+            return 0.0
+        tf = self._tf[i]
+        return max((self._idf.get(t, 0.0) for t in self.query_terms(query, synonyms) if t in tf), default=0.0)
+
+    def search(self, query: str, k: int = 5, sections: set[str] | None = None,
+               synonyms: bool = True) -> list[Hit]:
+        terms = self.query_terms(query, synonyms)
         if not terms:
             return []
         hits = [

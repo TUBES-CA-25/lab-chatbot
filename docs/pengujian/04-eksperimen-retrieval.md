@@ -1,8 +1,9 @@
 # Eksperimen: BM25 vs Embedding untuk Retrieval
 
-**Tanggal:** 12 November 2026
-**Skrip:** [experiments/retrieval_compare.py](../experiments/retrieval_compare.py)
-**Terkait:** §4.2 Retriever di [plan-hybrid-rag.md](plan-hybrid-rag.md)
+**Tanggal:** 12 November 2026 (putaran 1 dan 2)
+**Indeks pengujian:** [README](README.md)
+**Skrip:** [experiments/retrieval_compare.py](../../experiments/retrieval_compare.py)
+**Terkait:** §4.2 Retriever di [plan-hybrid-rag.md](../plan-hybrid-rag.md)
 
 ## Tujuan
 
@@ -90,6 +91,55 @@ Metode:
 
 Langkah berikutnya: ulangi eksperimen ini dengan **set evaluasi dari pertanyaan nyata**, lalu
 ukur memori dan CPU Gemma **di server sungguhan** sebelum memutuskan.
+
+## Putaran 2: BM25 + kamus sinonim (12 Nov 2026)
+
+Kelemahan BM25 di putaran 1 hampir seluruhnya ada pada **sinonim**. Karena itu ditambahkan
+kamus sinonim ([app/rag/synonyms.py](../../app/rag/synonyms.py)): kata sehari-hari ("telat",
+"hp", "cewek", "edit video") diperluas ke kata yang ada di data ("toleransi keterlambatan",
+"handphone", "wanita", "Adobe Premiere"). Bobot kata hasil perluasan adalah 0,7, lebih kecil
+daripada kata asli user (1,0).
+
+Ditambahkan juga grup uji **"baru"** (15 parafrase) yang tidak dipakai saat menyusun kamus.
+Total ada **42 pertanyaan**.
+
+| Metode | Sinonim Hit@1 | Baru Hit@1 | Persis Hit@1 | **Semua Hit@1 / Hit@3** | MRR | Latensi | Indeks |
+|---|---|---|---|---|---|---|---|
+| BM25 | 58% | 80% | 93% | 79% / 83% | 0.81 | < 1 ms | 0 s |
+| **BM25 + sinonim** | 92% | 100% | 93% | **95% / 98%** | 0.97 | **< 1 ms** | **0 s** |
+| Embedding Gemma | 83% | 87% | 93% | 88% / 98% | 0.93 | ~28 ms | ~37 s |
+| Hybrid (BM25+sinonim) + Gemma, RRF | 100% | 100% | 93% | 98% / 100% | 0.99 | ~24 ms | ~37 s |
+
+### Temuan putaran 2
+
+1. **Kamus sinonim menutup hampir semua kekalahan BM25.** Pertanyaan seperti "telat",
+   "hubungi", "alamat", dan "edit video" naik dari tidak ditemukan menjadi peringkat 1. Biayanya
+   nol: tanpa model, tanpa memori tambahan, latensi tetap di bawah 1 ms.
+2. **BM25 + sinonim melampaui Gemma** di set ini (95% vs 88% Hit@1).
+3. **Hybrid BM25+sinonim + Gemma adalah yang terbaik** (98%), tetapi hanya unggul tipis dan
+   membawa seluruh biaya Gemma (model sekitar 1,2 GB dan indeks ulang setiap sync).
+4. Satu kelemahan tersisa di semua metode: "jadwal sistem operasi" (BM25 peringkat 5), karena
+   chunk dokumen modul dan profil asisten juga memuat nama mata kuliah itu.
+
+### Peringatan: hasil ini terlalu optimis untuk BM25 + sinonim
+
+Kamus sinonim dan grup "baru" **disusun oleh orang yang sama, pada sesi yang sama**. Grup
+"baru" memang tidak dipakai untuk menyusun kamus, tetapi penyusunnya sudah tahu kata-kata apa
+yang ada di kamus. Jadi angka 100% di grup "baru" **tidak membuktikan** bahwa kamus akan
+bekerja sebaik ini untuk pertanyaan mahasiswa sungguhan. Kamus hanya menolong kata yang sudah
+didaftarkan, sedangkan embedding bisa menangani kata yang belum pernah dilihat.
+
+Uji yang adil baru bisa dilakukan dengan **pertanyaan nyata dari log**, yang ditulis oleh
+orang yang tidak melihat kamus.
+
+### Keputusan sementara
+
+- **Pakai BM25 + sinonim** untuk Fase 1. Kualitasnya setara atau lebih baik daripada Gemma di
+  set ini, tanpa biaya server.
+- **Kamus dirawat dari log**: kata yang sering muncul di pertanyaan yang tidak terjawab
+  ditambahkan ke `SYNONYMS`.
+- **Gemma tetap jadi opsi** (sebaiknya sebagai hybrid dengan BM25+sinonim) jika log
+  menunjukkan banyak pertanyaan dengan kata yang tidak ada di kamus, dan server mampu.
 
 ## Cara mengulang
 

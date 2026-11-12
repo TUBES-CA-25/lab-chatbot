@@ -84,10 +84,13 @@ Perkiraannya sekitar 80 chunk. Chunk dibuat ulang setiap kali sync selesai.
 
 > **Status (12 Nov 2026):** chunking (`app/rag/chunks.py`, 98 chunk) dan **BM25**
 > (`app/rag/bm25.py`) sudah diimplementasikan dan dites. Eksperimen perbandingan ada di
-> [eksperimen-retrieval.md](eksperimen-retrieval.md). Hasilnya: BM25 78% Hit@1, embedding
+> [pengujian/04-eksperimen-retrieval.md](pengujian/04-eksperimen-retrieval.md). Hasilnya: BM25 78% Hit@1, embedding
 > `embeddinggemma-300m` 89% Hit@1 / 100% Hit@3, embedding kecil MiniLM hanya 44% Hit@1, dan
 > RRF bobot sama tidak memperbaiki Gemma. Keputusan final menunggu set evaluasi dari
 > pertanyaan nyata serta pengukuran memori dan CPU di server.
+>
+> **Putaran 2 (12 Nov 2026):** BM25 + kamus sinonim (`app/rag/synonyms.py`) mencapai 95% Hit@1,
+> di atas Gemma (88%), tanpa biaya server. **Fase 1 memakai BM25 + sinonim**; Gemma tetap opsi.
 
 Karena datanya kecil, **vector database tidak diperlukan**. Ada dua pilihan, dan yang
 disarankan adalah mulai dari A:

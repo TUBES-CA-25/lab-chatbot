@@ -1,0 +1,79 @@
+# Dokumentasi Pengujian
+
+Folder ini mencatat **setiap pengujian** chatbot ICLabs: apa yang diuji, bagaimana caranya,
+hasilnya, dan bug yang ditemukan. Setiap pengujian baru ditambahkan sebagai file bernomor
+memakai [templat](#templat-dokumen-pengujian-baru) di bawah.
+
+## Ringkasan
+
+| No | Pengujian | Jenis | Cara | Terakhir dijalankan | Hasil |
+|---|---|---|---|---|---|
+| 01 | [Unit & integrasi backend](01-unit-integrasi.md) | Otomatis (pytest) | Lokal + CI setiap deploy | 12 Nov 2026 | ✅ 208 lulus, 0 gagal |
+| 02 | [Integrasi API ICLabs (sync)](02-integrasi-api-iclabs.md) | Otomatis (API palsu) + manual (API production) | Lokal | 11 Nov 2026 | ✅ 8 sumber tersinkron; 3 masalah data dicatat |
+| 03 | [Tampilan web (UI)](03-tampilan-web.md) | Manual visual (screenshot) + otomatis (cek build) | Lokal, Chrome headless | 11 Nov 2026 | ✅ 1 bug tema ditemukan dan diperbaiki |
+| 04 | [Eksperimen retrieval (BM25 vs embedding)](04-eksperimen-retrieval.md) | Eksperimen | Lokal, CPU laptop | 12 Nov 2026 | BM25 + sinonim 95% Hit@1, Gemma 88% |
+
+## Menjalankan semua pengujian otomatis
+
+```powershell
+# Backend (tanpa internet, ~1 detik)
+python -m pytest
+
+# Frontend: type-check dan build, lalu test build ikut berjalan di pytest
+cd web; npm ci; npm run build; cd ..
+python -m pytest tests/test_web_build.py -v
+
+# Eksperimen retrieval (opsional, butuh data hasil sync asli)
+pip install -r requirements-experiment.txt
+$env:ICLABS_SYNC_ENABLED="false"; $env:QUESTION_LOG_ENABLED="false"
+python -m experiments.retrieval_compare --models gemma --detail
+```
+
+Di GitHub Actions ([deploy.yml](../../.github/workflows/deploy.yml)), job `test` menjalankan
+`npm run build` lalu `pytest` sebelum deploy. **Deploy dibatalkan jika ada test yang gagal.**
+
+## Pengujian yang belum dilakukan
+
+| Pengujian | Kenapa perlu | Kapan |
+|---|---|---|
+| **Set evaluasi dari pertanyaan nyata** | Semua tolok ukur jawaban sejauh ini memakai pertanyaan buatan pengembang (cenderung optimis) | Setelah 2–4 minggu log pertanyaan di production |
+| **Uji di server production** | Latensi, memori, dan perilaku di balik Apache `/chatbot/` belum diukur di VPS sungguhan | Setelah deploy pertama |
+| **Uji beban (load test)** | Server memakai 1 worker uvicorn dan dipakai bersama website ICLabs | Sebelum widget dipasang di semua halaman |
+| **Uji pengguna (UAT)** | Apakah mahasiswa paham jawaban dan tampilan | Bersama tim lab |
+| **Lintas browser** | UI baru dicek di Chrome saja; belum Firefox dan Safari (iOS) | Sebelum rilis widget |
+| **Audit aksesibilitas** | Label, kontras, dan navigasi keyboard baru dicek manual | Opsional |
+
+## Templat dokumen pengujian baru
+
+Salin ke file baru `NN-nama-pengujian.md`, lalu tambahkan barisnya ke tabel ringkasan.
+
+```markdown
+# NN. Judul Pengujian
+
+**Tanggal:** DD MMM YYYY
+**Versi aplikasi:** x.y.z (commit `abc1234`)
+**Penguji:** nama / peran
+
+## Tujuan
+Apa yang ingin dibuktikan atau diukur.
+
+## Lingkup
+Bagian yang diuji dan yang TIDAK diuji.
+
+## Lingkungan
+Mesin, OS, versi Python/Node/browser, data yang dipakai (fixture / hasil sync / production).
+
+## Skenario dan cara menjalankan
+Langkah atau perintah yang bisa diulang orang lain.
+
+## Hasil
+Tabel hasil: skenario, harapan, hasil aktual, status (✅/❌).
+
+## Bug yang ditemukan
+| Bug | Penyebab | Perbaikan | Test pencegah regresi |
+
+## Batasan
+Apa yang membuat hasil ini belum tentu berlaku di kondisi lain.
+
+## Tindak lanjut
+```

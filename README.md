@@ -139,7 +139,7 @@ lab-chatbot/
 ├── tests/                       # pytest; memakai data fixture dan API palsu
 ├── deploy/                      # systemd service + konfigurasi Apache
 ├── .github/workflows/deploy.yml # deploy otomatis saat push ke branch production
-├── docs/                        # panduan deploy, dokumen perencanaan & hasil eksperimen
+├── docs/                        # panduan deploy, dokumen perencanaan, pengujian/ (hasil uji)
 ├── experiments/                 # eksperimen (mis. BM25 vs embedding), tidak dipakai aplikasi
 ├── .env.example
 ├── requirements.txt
@@ -392,8 +392,14 @@ Test tidak butuh internet dan hasilnya selalu sama:
 | `test_knowledge_base.py` | Pemuatan data, file hilang atau rusak |
 | `test_sync.py` | Normalisasi data API, ketahanan saat gagal, field pribadi tidak tersimpan |
 | `test_asisten.py` | Kategori asisten: kelas, profil, nama ambigu, keahlian, koordinator |
-| `test_rag.py` | Stemming, chunking, peringkat BM25, indeks ulang setelah sync |
+| `test_rag.py` | Stemming, chunking, peringkat BM25, kamus sinonim, indeks ulang setelah sync |
 | `test_api.py` | Endpoint HTTP, validasi, session, rate limit |
+| `test_privacy.py` | Penyamaran email, nomor HP, NIM; hash session |
+| `test_question_log.py` | Log pertanyaan anonim, retensi, kegagalan tulis tidak menggagalkan chat |
+| `test_web_build.py` | Hasil build frontend (dilewati jika belum di-build) |
+
+Dokumentasi lengkap setiap pengujian (unit, integrasi API, tampilan, eksperimen retrieval),
+termasuk hasil dan bug yang ditemukan, ada di [docs/pengujian/](docs/pengujian/README.md).
 
 ---
 

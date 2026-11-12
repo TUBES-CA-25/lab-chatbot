@@ -124,3 +124,47 @@ def test_index_rebuilt_after_kb_reload():
     assert bm25.get_index() is first                  # dipakai ulang selama KB sama
     kb.load_knowledge_base()
     assert bm25.get_index() is not first              # dibangun ulang setelah reload
+
+
+# --- kamus sinonim (query expansion) -------------------------------------------------------
+
+from app.rag.synonyms import EXPANSION_WEIGHT, SYNONYMS, expand  # noqa: E402
+
+
+def test_expand_keeps_user_terms_at_full_weight():
+    w = expand("telat masuk praktikum")
+    assert w["telat"] == 1.0 and w["praktikum"] == 1.0
+    assert w[stem("toleransi")] == EXPANSION_WEIGHT  # dari kamus, bobot lebih kecil
+
+
+def test_expand_does_not_override_user_term():
+    # "jilbab" diketik user -> tetap 1.0 walau juga hasil perluasan "hijab"
+    assert expand("hijab atau jilbab")["jilbab"] == 1.0
+
+
+def test_expand_matches_phrases_and_suffixes_but_not_inside_words():
+    assert stem("premiere") in expand("lab buat edit video")
+    assert "handphone" in expand("hpnya boleh dibawa?")
+    assert "handphone" not in expand("php dan mysql")          # "hp" di dalam kata lain
+    assert "kontak" not in expand("wanita")                     # "wa" di dalam kata lain
+
+
+def test_synonym_targets_produce_terms():
+    for key, target in SYNONYMS.items():
+        assert analyze(target), f"sinonim '{key}' tidak menghasilkan kata apa pun"
+
+
+@pytest.mark.parametrize("query, top_id", [
+    ("siapa yang bisa saya hubungi?", "kontak"),
+    ("di mana alamat lab?", "kontak"),
+    ("kalau telat masuk gimana?", "peraturan:durasi-toleransi-waktu"),
+    ("aturan baju cewek", "pakaian:wanita"),
+    ("boleh bawa hp?", "peraturan:larangan-umum-etika"),
+])
+def test_bm25_synonyms_find_chunk(query, top_id):
+    assert bm25.search(query, k=1)[0].chunk.id == top_id
+
+
+def test_bm25_synonyms_can_be_disabled():
+    assert bm25.search("siapa yang bisa saya hubungi?", synonyms=False) == [] or \
+        bm25.search("siapa yang bisa saya hubungi?", k=1, synonyms=False)[0].chunk.id != "kontak"

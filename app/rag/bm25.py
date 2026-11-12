@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from threading import Lock
 
 from app.rag.chunks import Chunk, build_chunks
+from app.rag.synonyms import expand
 from app.rag.text import analyze
 
 
@@ -34,19 +35,27 @@ class BM25Index:
         n = len(chunks)
         self._idf = {t: math.log((n - f + 0.5) / (f + 0.5) + 1.0) for t, f in df.items()}
 
-    def score(self, query_terms: list[str], i: int) -> float:
+    def score(self, query_terms: dict[str, float], i: int) -> float:
+        """query_terms: {term: bobot}; bobot 1.0 untuk kata user, lebih kecil untuk sinonim"""
         tf, length = self._tf[i], self._len[i]
         s = 0.0
-        for term in query_terms:
+        for term, weight in query_terms.items():
             f = tf.get(term)
             if not f:
                 continue
             norm = self.k1 * (1 - self.b + self.b * length / self._avg) if self._avg else self.k1
-            s += self._idf.get(term, 0.0) * f * (self.k1 + 1) / (f + norm)
+            s += weight * self._idf.get(term, 0.0) * f * (self.k1 + 1) / (f + norm)
         return s
 
-    def search(self, query: str, k: int = 5, sections: set[str] | None = None) -> list[Hit]:
-        terms = analyze(query)
+    def search(self, query: str, k: int = 5, sections: set[str] | None = None,
+               synonyms: bool = True) -> list[Hit]:
+        """synonyms=True: query diperluas dengan kamus sinonim (app/rag/synonyms.py)"""
+        if synonyms:
+            terms = expand(query)
+        else:
+            terms = {}
+            for t in analyze(query):
+                terms[t] = terms.get(t, 0.0) + 1.0
         if not terms:
             return []
         hits = [
@@ -74,5 +83,6 @@ def get_index() -> BM25Index:
         return _cache["index"]
 
 
-def search(query: str, k: int = 5, sections: set[str] | None = None) -> list[Hit]:
-    return get_index().search(query, k=k, sections=sections)
+def search(query: str, k: int = 5, sections: set[str] | None = None,
+           synonyms: bool = True) -> list[Hit]:
+    return get_index().search(query, k=k, sections=sections, synonyms=synonyms)

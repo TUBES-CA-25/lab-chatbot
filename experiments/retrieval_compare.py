@@ -35,7 +35,7 @@ MODELS = {
 
 @dataclass
 class Case:
-    group: str                       # "sinonim" (parafrase) atau "persis" (nama/kode/hari)
+    group: str                       # "sinonim" / "baru" (parafrase) atau "persis" (nama/kode/hari)
     question: str
     gold: Callable[[Chunk], bool]    # chunk mana yang dianggap benar
 
@@ -81,6 +81,23 @@ def build_cases(chunks: list[Chunk]) -> list[Case]:
         Case("persis", "sop penanganan barang rusak", _id("dokumen:sop")),
         Case("persis", "research room 2", _id("lab:riset-2")),
         Case("persis", "email iclabs", _id("kontak")),
+        # Baru: parafrase yang TIDAK dipakai saat menyusun kamus sinonim (app/rag/synonyms.py),
+        # untuk mengecek apakah kamus menggeneralisasi atau hanya "menghafal" set di atas
+        Case("baru", "boleh bawa hp ke meja praktikum?", _prefix("peraturan:larangan")),
+        Case("baru", "batas datang telat berapa menit?", _prefix("peraturan:durasi")),
+        Case("baru", "nomor WA lab berapa?", _id("kontak")),
+        Case("baru", "lab yang bisa buat ngoding android", _contains("laboratorium", "android studio")),
+        Case("baru", "lab buat belajar arduino", _id("lab:microcontroller")),
+        Case("baru", "hukuman kalau melanggar aturan", _id("sanksi")),
+        Case("baru", "boleh pakai celana jeans?", _id("pakaian:pria")),
+        Case("baru", "boleh pakai hijab warna lain?", _id("pakaian:wanita")),
+        Case("baru", "berapa orang muat di research room", _prefix("lab:riset")),
+        Case("baru", "file logo umi untuk laporan", _id("dokumen:format-unduhan")),
+        Case("baru", "praktikum berlangsung berapa lama?", _prefix("peraturan:durasi")),
+        Case("baru", "minimal pertemuan supaya bisa ikut uas", _prefix("peraturan:kehadiran")),
+        Case("baru", "di gedung mana iclabs?", _id("kontak")),
+        Case("baru", "lab untuk tugas akhir mahasiswa", _prefix("lab:riset")),
+        Case("baru", "siapa laboran lab?", _id("pimpinan")),
     ]
 
     # Membedakan HARI untuk lab yang sama (titik lemah embedding)
@@ -115,9 +132,9 @@ def build_cases(chunks: list[Chunk]) -> list[Case]:
 
 # --- Metode retrieval ---------------------------------------------------------------------------
 
-def bm25_ranker(chunks):
+def bm25_ranker(chunks, synonyms=False):
     index = BM25Index(chunks)
-    return lambda q: [h.chunk.id for h in index.search(q, k=len(chunks))]
+    return lambda q: [h.chunk.id for h in index.search(q, k=len(chunks), synonyms=synonyms)]
 
 
 def embedding_ranker(chunks, model_name, cache_dir):
@@ -163,7 +180,7 @@ def evaluate(cases, chunks, rank_fn):
 
 def summarize(rows):
     out = {}
-    for group in ("sinonim", "persis", "semua"):
+    for group in ("sinonim", "baru", "persis", "semua"):
         sel = [p for c, p, _ in rows if group == "semua" or c.group == group]
         out[group] = (
             sum(1 for p in sel if p == 1) / len(sel),
@@ -184,15 +201,16 @@ def main():
 
     chunks = build_chunks(kb.KB)
     cases = build_cases(chunks)
-    print(f"Chunk: {len(chunks)} | Pertanyaan uji: {len(cases)} "
-          f"({sum(c.group == 'sinonim' for c in cases)} sinonim, {sum(c.group == 'persis' for c in cases)} persis)\n")
+    counts = ", ".join(f"{sum(c.group == g for c in cases)} {g}" for g in ("sinonim", "baru", "persis"))
+    print(f"Chunk: {len(chunks)} | Pertanyaan uji: {len(cases)} ({counts})\n")
 
     bm25 = bm25_ranker(chunks)
-    methods = {"BM25": (bm25, 0.0)}
+    bm25s = bm25_ranker(chunks, synonyms=True)
+    methods = {"BM25": (bm25, 0.0), "BM25+sinonim": (bm25s, 0.0)}
     for key in args.models:
         rank, index_s = embedding_ranker(chunks, MODELS[key], args.cache_dir)
         methods[f"Embedding-{key}"] = (rank, index_s)
-        methods[f"Hybrid(BM25+{key})"] = ((lambda q, r=rank: rrf(bm25(q), r(q))), index_s)
+        methods[f"Hybrid(BM25s+{key})"] = ((lambda q, r=rank: rrf(bm25s(q), r(q))), index_s)
 
     results = {}
     print(f"{'Metode':24} {'grup':8} {'Hit@1':>6} {'Hit@3':>6} {'MRR':>5}   {'latensi':>8} {'indeks':>7}")

@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.logger import logger
 
 KB: dict = {}
+VERSION = 0  # naik setiap KB dimuat ulang
 _lock = Lock()
 
 
@@ -41,10 +42,12 @@ def load_knowledge_base(path: Path | None = None, manual_path: Path | None = Non
 
     # Ubah isi dict yang sama (bukan menimpa variabel) agar modul lain
     # yang sudah meng-import KB ikut melihat data terbaru
+    global VERSION
     with _lock:
         KB.clear()
         KB.update(synced)
         KB.update(manual)
+        VERSION += 1  # penanda untuk cache turunan (mis. indeks retriever RAG)
 
     sections = [k for k in KB if k != "meta"]
     logger.info(f"Knowledge base dimuat: {', '.join(sections) or '(kosong)'}")

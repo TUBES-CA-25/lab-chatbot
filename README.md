@@ -123,6 +123,10 @@ lab-chatbot/
 │   │   ├── entities.py          # mengenali hari, nama lab, mata kuliah
 │   │   ├── responder.py         # menyusun teks jawaban
 │   │   └── privacy.py           # penyamaran NIM/HP/email, hash session id
+│   ├── rag/                     # mode hybrid (rencana): chunking + retriever BM25
+│   │   ├── text.py              # normalisasi & stemming ringan bahasa Indonesia
+│   │   ├── chunks.py            # knowledge base -> 98-an potongan teks
+│   │   └── bm25.py              # retriever BM25, indeks dibangun ulang setiap sync
 │   └── storage/
 │       ├── conversation.py      # riwayat percakapan (in-memory)
 │       └── question_log.py      # log pertanyaan tersamarkan (JSONL bulanan)
@@ -135,7 +139,8 @@ lab-chatbot/
 ├── tests/                       # pytest; memakai data fixture dan API palsu
 ├── deploy/                      # systemd service + konfigurasi Apache
 ├── .github/workflows/deploy.yml # deploy otomatis saat push ke branch production
-├── docs/                        # panduan deploy & dokumen perencanaan
+├── docs/                        # panduan deploy, dokumen perencanaan & hasil eksperimen
+├── experiments/                 # eksperimen (mis. BM25 vs embedding), tidak dipakai aplikasi
 ├── .env.example
 ├── requirements.txt
 └── requirements-dev.txt
@@ -387,6 +392,7 @@ Test tidak butuh internet dan hasilnya selalu sama:
 | `test_knowledge_base.py` | Pemuatan data, file hilang atau rusak |
 | `test_sync.py` | Normalisasi data API, ketahanan saat gagal, field pribadi tidak tersimpan |
 | `test_asisten.py` | Kategori asisten: kelas, profil, nama ambigu, keahlian, koordinator |
+| `test_rag.py` | Stemming, chunking, peringkat BM25, indeks ulang setelah sync |
 | `test_api.py` | Endpoint HTTP, validasi, session, rate limit |
 
 ---

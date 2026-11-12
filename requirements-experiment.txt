@@ -1,0 +1,3 @@
+-r requirements-dev.txt
+# Hanya untuk eksperimen (experiments/), tidak dipakai aplikasi
+fastembed==0.9.1

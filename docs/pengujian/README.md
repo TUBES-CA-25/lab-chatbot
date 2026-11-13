@@ -14,6 +14,7 @@ memakai [templat](#templat-dokumen-pengujian-baru) di bawah.
 | 04 | [Eksperimen retrieval (BM25 vs embedding)](04-eksperimen-retrieval.md) | Eksperimen | Lokal, CPU laptop | 12 Nov 2026 | BM25 + sinonim 95% Hit@1, Gemma 88% |
 | 05 | [Fallback retrieval (Fase 1 hybrid)](05-fallback-retrieval.md) | Otomatis (pytest) + evaluasi router + screenshot | Lokal | 12 Nov 2026 | ✅ 9/9 pertanyaan yang dulu gagal kini dijawab/diberi saran benar; 0 jawaban untuk 18 pertanyaan di luar topik |
 | 06 | [Retrieval hybrid BM25 + Gemma](06-hybrid-gemma.md) | Otomatis (embedder palsu) + evaluasi model asli + pengukuran sumber daya | Lokal, CPU laptop | 13 Nov 2026 | ⚠️ Berjalan benar, tetapi belum lebih baik dari BM25 + sinonim di set uji; ~0,6 GB RAM |
+| 07 | [End-to-end sistem](07-end-to-end.md) | Otomatis (`scripts/e2e_check.py`) + screenshot HP | Lokal, server uvicorn sungguhan, data asli | 13 Nov 2026 | ✅ 72/72 (hybrid) dan 72/72 (BM25 saja) |
 
 ## Menjalankan semua pengujian otomatis
 
@@ -24,6 +25,9 @@ python -m pytest
 # Frontend: type-check dan build, lalu test build ikut berjalan di pytest
 cd web; npm ci; npm run build; cd ..
 python -m pytest tests/test_web_build.py -v
+
+# End-to-end: server sungguhan + data asli (sebelum setiap rilis)
+python scripts/e2e_check.py
 
 # Eksperimen retrieval (opsional, butuh data hasil sync asli)
 pip install -r requirements-experiment.txt

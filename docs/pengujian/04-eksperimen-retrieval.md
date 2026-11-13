@@ -141,6 +141,9 @@ orang yang tidak melihat kamus.
 - **Gemma tetap jadi opsi** (sebaiknya sebagai hybrid dengan BM25+sinonim) jika log
   menunjukkan banyak pertanyaan dengan kata yang tidak ada di kamus, dan server mampu.
 
+> **Lanjutan:** retriever hybrid BM25 + sinonim + Gemma diimplementasikan di aplikasi (v2.6.0) dan
+> diuji pada router lengkap di [06-hybrid-gemma.md](06-hybrid-gemma.md).
+
 ## Cara mengulang
 
 ```powershell

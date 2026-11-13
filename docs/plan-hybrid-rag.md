@@ -1,6 +1,6 @@
 # Rencana: Chatbot Hybrid (Rule-based + RAG)
 
-**Status:** Fase 1 tanpa LLM selesai (12 Nov 2026, v2.5.0); Fase 2 (LLM) ditunda
+**Status:** Fase 1 tanpa LLM selesai (v2.5.0), retriever hybrid BM25 + Gemma (13 Nov 2026, v2.6.0); Fase 2 (LLM) ditunda
 **Dibuat:** 10 November 2026
 
 ## 1. Latar belakang
@@ -98,6 +98,10 @@ Perkiraannya sekitar 80 chunk. Chunk dibuat ulang setiap kali sync selesai.
 > (`source: suggest`). Kode: `app/services/answer.py`, `app/rag/fallback.py`. Hasil pengujian:
 > [pengujian/05-fallback-retrieval.md](pengujian/05-fallback-retrieval.md). LLM nanti
 > disambungkan di titik yang sama.
+>
+> **Retriever hybrid (13 Nov 2026, v2.6.0):** retriever kini BM25 + sinonim **digabung** dengan
+> embedding Gemma; BM25 saja menjadi cadangan otomatis. Hasil dan biaya:
+> [pengujian/06-hybrid-gemma.md](pengujian/06-hybrid-gemma.md).
 
 Karena datanya kecil, **vector database tidak diperlukan**. Ada dua pilihan, dan yang
 disarankan adalah mulai dari A:

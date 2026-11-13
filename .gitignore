@@ -54,6 +54,9 @@ data/*.tmp
 # Log pertanyaan pengguna (data evaluasi, jangan di-commit)
 data/questions/
 
+# Model embedding (~1,2 GB, diunduh otomatis) & cache embedding chunk
+data/models/
+
 # Frontend (web/)
 web/node_modules/
 web/dist/

@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import APP_VERSION, settings
+from app.rag.embedding import embedding_store
 from app.core.logger import logger
 from app.api.routes import chat, health
 from app.schemas.common import ErrorResponse
@@ -32,6 +33,10 @@ async def lifespan(app: FastAPI):
     request memakai cache data terakhir.
     """
     task = None
+    if settings.retrieval_fallback_enabled and settings.retrieval_embedding_enabled:
+        # model embedding (~1,2 GB) dimuat di thread latar belakang; sampai siap pakai BM25 saja
+        embedding_store.start()
+        logger.info(f"Retrieval hybrid aktif, memuat model {settings.embedding_model} di latar belakang")
     if settings.iclabs_sync_enabled:
         task = asyncio.create_task(periodic_sync())
         logger.info(f"Sync API ICLabs aktif (tiap {settings.iclabs_sync_interval_minutes} menit)")

@@ -5,3 +5,5 @@ pydantic-settings==2.16.2
 python-dotenv==1.2.4
 RapidFuzz==3.14.3
 httpx==0.28.1
+# Embedding Gemma untuk retrieval hybrid (jika model gagal dimuat, retrieval memakai BM25 saja)
+fastembed==0.9.1

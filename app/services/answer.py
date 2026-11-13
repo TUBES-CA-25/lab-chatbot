@@ -45,7 +45,8 @@ def answer(question: str) -> Answer:
     except Exception as e:  # retrieval tidak boleh menggagalkan chat
         logger.error(f"Retrieval gagal: {e}", exc_info=True)
         return fallback
-    logger.debug(f"retrieval mode={result.mode} confidence={result.confidence:.2f} refs={result.references}")
+    logger.debug(f"retrieval method={result.method} mode={result.mode} "
+                 f"confidence={result.confidence:.2f} refs={result.references}")
 
     if result.mode == "answer":
         response = generate_response(result.category, result.query)

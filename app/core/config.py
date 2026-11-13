@@ -12,7 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parents[2]  # folder proyek (lab-chabot/)
 WEB_DIST_DIR = BASE_DIR / "web" / "dist"        # hasil build frontend (npm run build di web/)
 LEGACY_VIEW_DIR = BASE_DIR / "view"             # tampilan lama, cadangan jika web/ belum di-build
-APP_VERSION = "2.5.0"
+APP_VERSION = "2.6.0"
 
 
 class Settings(BaseSettings):
@@ -65,6 +65,16 @@ class Settings(BaseSettings):
     retrieval_suggest_min: float = 0.12    # keyakinan minimal untuk menawarkan saran
     retrieval_max_suggestions: int = 3
 
+    # Mode hybrid: BM25 + embedding Gemma (app/rag/embedding.py). Butuh ~1,2 GB disk & RAM.
+    # Jika dimatikan, model gagal dimuat, atau belum siap, retrieval memakai BM25 saja.
+    retrieval_embedding_enabled: bool = True
+    embedding_model: str = "google/embeddinggemma-300m"
+    embedding_cache_dir: str = "data/models"   # model + cache embedding chunk
+    retrieval_sim_answer: float = 0.45   # kemiripan minimal untuk menjawab (BM25 & Gemma harus sepakat)
+    retrieval_sim_gap: float = 0.05      # chunk teratas Gemma harus unggul >= ini dari chunk kedua
+    retrieval_sim_suggest: float = 0.40  # kemiripan minimal untuk menawarkan saran
+    retrieval_sim_floor: float = 0.30    # di bawah ini, hasil Gemma tidak ikut digabung dengan BM25
+
     # Folder tampilan yang disajikan di "/" dan "/static". Kosong = otomatis:
     # web/dist jika sudah di-build, selain itu view/ (tampilan lama).
     view_dir: str = ""
@@ -76,6 +86,10 @@ class Settings(BaseSettings):
         if (WEB_DIST_DIR / "index.html").is_file():
             return WEB_DIST_DIR
         return LEGACY_VIEW_DIR
+
+    @property
+    def embedding_cache_path(self) -> Path:
+        return BASE_DIR / self.embedding_cache_dir
 
     @property
     def question_log_path(self) -> Path:

@@ -10,8 +10,14 @@ class KnowledgeBaseStatus(BaseModel):
     sections: dict[str, int] = {}         # jumlah data per bagian
 
 
+class RetrievalStatus(BaseModel):
+    method: str                           # "hybrid" (BM25 + Gemma) atau "bm25"
+    embedding: dict = {}                  # state: idle | loading | ready | failed
+
+
 class HealthResponse(BaseModel):
     status: str
     timestamp: datetime
     active_sessions: int
     knowledge_base: KnowledgeBaseStatus
+    retrieval: RetrievalStatus

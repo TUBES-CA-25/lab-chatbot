@@ -182,6 +182,18 @@ pertanyaan ─► matcher ─► kategori ─► entities ─► responder ─�
 3. **Responder** ([app/services/responder.py](app/services/responder.py)) memfilter data dan
    menyusun jawaban. Misalnya untuk peraturan, hanya bagian yang relevan dengan pertanyaan
    yang ditampilkan.
+4. **Retrieval hybrid** ([app/services/answer.py](app/services/answer.py),
+   [app/rag/](app/rag/)) hanya dipakai jika matcher **tidak** mengenali pertanyaan. Data dipecah
+   menjadi ~100 potongan (chunk), lalu dicari dengan dua cara sekaligus:
+   - **BM25 + kamus sinonim**: pencocokan kata (*"telat"* ≈ *"toleransi keterlambatan"*).
+   - **Embedding Gemma** (`google/embeddinggemma-300m`, CPU): pencocokan makna, termasuk kata
+     yang tidak ada di kamus.
+
+   Jika keduanya sepakat dan yakin, bot menjawab dengan template rule-based untuk chunk itu
+   (*"Mungkin ini yang Anda cari: …"*). Jika ragu, bot menawarkan tombol *"Maksud Anda…?"*.
+   Jika tidak relevan, bot menjawab "tidak paham" seperti biasa. **Jawaban tidak pernah
+   dikarang**: tidak ada LLM. Jika model Gemma dimatikan, belum siap, atau gagal dimuat,
+   pencarian memakai BM25 saja. Status terlihat di `/api/health` → `retrieval`.
 
 ### Contoh pertanyaan
 
@@ -313,6 +325,10 @@ dan contohnya di [.env.example](.env.example).
 | `QUESTION_LOG_ENABLED` | `True` | Simpan pertanyaan (tersamarkan) ke `data/questions/` |
 | `QUESTION_LOG_RETENTION_DAYS` | `180` | Masa simpan log pertanyaan |
 | `QUESTION_LOG_SALT` | (kosong) | **Wajib diisi di produksi**; dipakai untuk hash session id |
+| `RETRIEVAL_FALLBACK_ENABLED` | `True` | Cari jawaban di data untuk pertanyaan yang tidak dikenali rule-based |
+| `RETRIEVAL_EMBEDDING_ENABLED` | `True` | Mode hybrid BM25 + Gemma. **Butuh ~1,2 GB disk dan ~0,6–0,9 GB RAM**; `False` = BM25 saja |
+| `EMBEDDING_MODEL`, `EMBEDDING_CACHE_DIR` | `google/embeddinggemma-300m`, `data/models` | Model (diunduh otomatis saat start pertama) dan lokasi cache |
+| `RETRIEVAL_*` lainnya | lihat `.env.example` | Ambang keyakinan; hasil kalibrasi ada di [docs/pengujian/](docs/pengujian/README.md) |
 
 > Untuk produksi, jangan jalankan dengan `--reload` atau `DEBUG=True`. Lihat [docs/deploy.md](docs/deploy.md).
 

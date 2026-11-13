@@ -78,6 +78,37 @@ QUESTION_LOG_SALT=<hasil perintah di atas>
 `QUESTION_LOG_SALT` jangan diubah setelah berjalan, karena hash sesi lama dan baru tidak
 akan bisa dihubungkan lagi.
 
+#### Retrieval hybrid (model Gemma): cek kapasitas server dulu
+
+Sejak v2.6.0, pertanyaan yang tidak dikenali rule-based dicari memakai BM25 **dan** model
+embedding `google/embeddinggemma-300m`. Model ini berjalan di CPU (tanpa GPU), tetapi butuh:
+
+| Sumber daya | Kebutuhan (diukur di laptop pengembang) |
+|---|---|
+| Disk | ~1,2 GB di `data/models/` (diunduh otomatis dari Hugging Face saat start pertama) |
+| RAM | ~0,6 GB saat berjalan, puncak ~0,9 GB saat model dimuat |
+| CPU | Sekali saja saat pertama: 40 detik–4,5 menit untuk meng-embed ~100 chunk (hasilnya di-cache di disk). Setelah itu ~30–60 ms per pertanyaan yang tidak dikenali rule-based |
+
+Cek sebelum deploy:
+
+```bash
+free -h        # kolom "available" sebaiknya > 1,5 GB setelah website & API ICLabs berjalan
+df -h /var/www # sisa disk > 2 GB
+nproc; uptime  # jumlah core dan beban CPU
+```
+
+Jika RAM tidak cukup, **matikan mode hybrid**. Chatbot tetap berjalan dengan BM25 saja:
+
+```dotenv
+RETRIEVAL_EMBEDDING_ENABLED=False
+```
+
+Model dimuat di latar belakang, jadi server langsung melayani request (memakai BM25) selama
+model diunduh atau dimuat. Pastikan server boleh mengakses `huggingface.co` saat start pertama,
+dan folder `data/models/` bisa ditulis oleh user service. Statusnya terlihat di
+`/api/health` → `retrieval.embedding.state` (`loading` → `ready`, atau `failed` beserta
+pesan errornya).
+
 ### 1.4 Uji jalan manual
 
 ```bash

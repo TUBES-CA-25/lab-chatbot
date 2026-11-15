@@ -174,3 +174,13 @@ def test_bm25_synonyms_find_chunk(query, top_id):
 def test_bm25_synonyms_can_be_disabled():
     assert bm25.search("siapa yang bisa saya hubungi?", synonyms=False) == [] or \
         bm25.search("siapa yang bisa saya hubungi?", k=1, synonyms=False)[0].chunk.id != "kontak"
+
+
+def test_custom_analyzer_is_used_for_documents_query_and_synonyms():
+    # stemmer bisa ditukar (eksperimen Sastrawi, docs/pengujian/08) tanpa mengubah default
+    upper = lambda w: w.upper()
+    index = BM25Index(build_chunks(kb.KB), analyzer=lambda t: analyze(t, stemmer=upper))
+    assert "TOLERANSI" in index.query_terms("toleransi")
+    assert "TERLAMBAT" in index.query_terms("telat")            # target sinonim ikut analyzer kustom
+    assert index.search("toleransi keterlambatan", k=1)[0].chunk.id == "peraturan:durasi-toleransi-waktu"
+    assert stem("toleransi") in bm25.get_index().query_terms("toleransi")   # default tidak berubah

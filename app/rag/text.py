@@ -6,6 +6,7 @@ Stemming sengaja sederhana (bukan stemmer lengkap seperti Sastrawi): yang pentin
 query dan dokumen diproses dengan cara yang SAMA, sehingga bentuk kata bertemu.
 """
 import re
+from typing import Callable
 
 STOPWORDS = {
     "yang", "di", "ke", "dari", "dan", "atau", "untuk", "dengan", "pada", "dalam", "oleh",
@@ -41,8 +42,11 @@ def stem(word: str) -> str:
     return word
 
 
-def analyze(text: str) -> list[str]:
-    """Teks -> daftar token ter-stem (tanpa stopword). Dipakai untuk query DAN dokumen."""
+def analyze(text: str, stemmer: Callable[[str], str] = stem) -> list[str]:
+    """
+    Teks -> daftar token ter-stem (tanpa stopword). Dipakai untuk query DAN dokumen.
+    `stemmer` bisa diganti untuk eksperimen (mis. Sastrawi, docs/pengujian/08).
+    """
     text = text.lower().replace("'", "").replace("’", "")
     # URL & alamat email hanya menambah kata acak ("drive", "google", "com"), bukan isi
     text = _URL_OR_EMAIL.sub(" ", text)
@@ -55,4 +59,4 @@ def analyze(text: str) -> list[str]:
         # kode seperti "ti_so-2" juga dipecah agar "so-2" / "so" tetap bisa ditemukan
         if "_" in tok or "-" in tok:
             out.extend(p for p in re.split(r"[_-]", tok) if p and p not in STOPWORDS)
-    return [stem(t) if t.isalpha() else t for t in out]
+    return [stemmer(t) if t.isalpha() else t for t in out]

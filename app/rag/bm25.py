@@ -10,6 +10,7 @@ skor(dokumen, query) = sum_{kata di query} IDF(kata) * TF*(k1+1) / (TF + k1*(1 -
 import math
 from collections import Counter
 from dataclasses import dataclass
+from typing import Callable
 from threading import Lock
 
 from app.rag.chunks import Chunk, build_chunks
@@ -24,11 +25,13 @@ class Hit:
 
 
 class BM25Index:
-    def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75):
+    def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75,
+                 analyzer: Callable[[str], list[str]] = analyze):
         self.chunks = chunks
         self.k1, self.b = k1, b
+        self._analyzer = analyzer   # bisa diganti untuk eksperimen (mis. stemmer Sastrawi)
         # judul ikut diindeks (dua kali) agar kata di judul sedikit lebih berbobot
-        self._tf = [Counter(analyze(f"{c.title} {c.title} {c.text}")) for c in chunks]
+        self._tf = [Counter(analyzer(f"{c.title} {c.title} {c.text}")) for c in chunks]
         self._pos = {c.id: i for i, c in enumerate(chunks)}
         self._len = [sum(tf.values()) for tf in self._tf]
         self._avg = (sum(self._len) / len(self._len)) if self._len else 0.0
@@ -50,13 +53,12 @@ class BM25Index:
             s += weight * self._idf.get(term, 0.0) * f * (self.k1 + 1) / (f + norm)
         return s
 
-    @staticmethod
-    def query_terms(query: str, synonyms: bool = True) -> dict[str, float]:
+    def query_terms(self, query: str, synonyms: bool = True) -> dict[str, float]:
         """synonyms=True: query diperluas dengan kamus sinonim (app/rag/synonyms.py)"""
         if synonyms:
-            return expand(query)
+            return expand(query, self._analyzer)
         terms: dict[str, float] = {}
-        for t in analyze(query):
+        for t in self._analyzer(query):
             terms[t] = terms.get(t, 0.0) + 1.0
         return terms
 

@@ -1,6 +1,6 @@
 # 01. Pengujian Unit & Integrasi Backend
 
-**Tanggal terakhir dijalankan:** 13 November 2026 (setelah mode hybrid Gemma)
+**Tanggal terakhir dijalankan:** 15 November 2026
 **Versi aplikasi:** 2.6.0 (retrieval hybrid BM25 + Gemma)
 **Alat:** pytest 9.2.0
 **Indeks pengujian:** [README](README.md)
@@ -61,7 +61,7 @@ python -m pytest -x                       # berhenti di kegagalan pertama
 | [test_matcher.py](../../tests/test_matcher.py) | 43 | Penentuan kategori dari ~40 variasi pertanyaan, termasuk typo ("jadwl", "atran"), imbuhan, kata yang mirip ("sopan" ≠ "sop", "bukan" ≠ "buka"), seri antar kategori, input terlalu panjang |
 | [test_fallback.py](../../tests/test_fallback.py) | 41 | Router Fase 1: pemetaan setiap chunk ke pertanyaan rule-based, jawaban retrieval, saran, fallback di luar topik, pengaturan mati, retrieval error. Lihat [05](05-fallback-retrieval.md) |
 | [test_hybrid.py](../../tests/test_hybrid.py) | 15 | Retrieval hybrid dengan embedder palsu: sepakat/tidak sepakat, ambang, cache embedding, model gagal, status health, test tidak memuat model asli. Lihat [06](06-hybrid-gemma.md) |
-| [test_rag.py](../../tests/test_rag.py) | 39 | Stemming, tokenisasi kode kelas, URL/email/huruf tunggal diabaikan, isi dan ID chunk, peringkat BM25, filter section, indeks dibangun ulang setelah sync, **kamus sinonim** (bobot, frasa, tidak cocok di dalam kata lain) |
+| [test_rag.py](../../tests/test_rag.py) | 40 | Stemming, tokenisasi kode kelas, URL/email/huruf tunggal diabaikan, isi dan ID chunk, peringkat BM25, filter section, indeks dibangun ulang setelah sync, **kamus sinonim** (bobot, frasa, tidak cocok di dalam kata lain) |
 | [test_asisten.py](../../tests/test_asisten.py) | 33 | Kategori asisten: deteksi kelas dan nama, peran asisten per kelas, profil dan jadwal tugas, nama ambigu, pencarian keahlian, koordinator, ringkasan |
 | [test_responder.py](../../tests/test_responder.py) | 27 | Isi jawaban per kategori: jadwal (per hari, lab, mata kuliah, "hari ini"), lab (daftar, detail, hanya software/hardware), aturan, sanksi, pakaian, kontak, pimpinan, dokumen, data belum tersinkron |
 | [test_entities.py](../../tests/test_entities.py) | 18 | Deteksi hari (termasuk "hari ini"/"besok" zona WITA), alias lab, mata kuliah (nama terpanjang menang), lab vs mata kuliah |
@@ -71,17 +71,17 @@ python -m pytest -x                       # berhenti di kegagalan pertama
 | [test_sync.py](../../tests/test_sync.py) | 5 | Lihat [02-integrasi-api-iclabs.md](02-integrasi-api-iclabs.md) |
 | [test_knowledge_base.py](../../tests/test_knowledge_base.py) | 3 | Pemuatan data fixture + manual, file hilang, JSON rusak |
 | [test_web_build.py](../../tests/test_web_build.py) | 2 | Hasil build frontend memakai path relatif dan mendefinisikan web component. **Dilewati** jika `web/dist` belum di-build |
-| **Total** | **268** | |
+| **Total** | **269** | |
 
 ## Hasil
 
 ```
-268 passed, 1 warning in 1.65s
+269 passed, 1 warning in 7.94s
 ```
 
 | Status | Jumlah |
 |---|---|
-| ✅ Lulus | 268 |
+| ✅ Lulus | 269 |
 | ❌ Gagal | 0 |
 | ⚠️ Peringatan | 1: `StarletteDeprecationWarning` dari `fastapi.testclient` (menyarankan `httpx2`). Tidak memengaruhi aplikasi; pemasangan `httpx2` sempat ditolak, jadi dibiarkan |
 
@@ -94,6 +94,7 @@ python -m pytest -x                       # berhenti di kegagalan pertama
 | + kamus sinonim (12 Nov 2026) | 208 |
 | + Fase 1: fallback retrieval dan saran (12 Nov 2026) | 253 |
 | + retrieval hybrid BM25 + Gemma (13 Nov 2026) | 268 |
+| + analyzer/stemmer bisa ditukar (15 Nov 2026) | 269 |
 
 ## Bug yang ditemukan lewat pengujian
 

@@ -1,2 +1,4 @@
 -r requirements-dev.txt
 # fastembed kini ada di requirements.txt (dipakai aplikasi untuk mode hybrid)
+# Stemmer bahasa Indonesia berbasis kamus, untuk perbandingan BM25 (docs/pengujian/08)
+Sastrawi==1.0.1

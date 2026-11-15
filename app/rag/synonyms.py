@@ -13,6 +13,7 @@ Aturan menulis entri:
 """
 import re
 from functools import lru_cache
+from typing import Callable
 
 from app.rag.text import analyze
 
@@ -129,26 +130,26 @@ SYNONYMS: dict[str, str] = {
 }
 
 
-@lru_cache(maxsize=1)
-def _patterns() -> list[tuple[re.Pattern, list[str]]]:
+@lru_cache(maxsize=4)
+def _patterns(analyzer: Callable[[str], list[str]] = analyze) -> list[tuple[re.Pattern, list[str]]]:
     # frasa terpanjang dicek dulu ("edit video" sebelum "video")
     out = []
     for key in sorted(SYNONYMS, key=len, reverse=True):
         pat = re.compile(rf"(?<![a-z0-9]){re.escape(key)}(?:nya|lah|kah)?(?![a-z0-9])")
-        out.append((pat, analyze(SYNONYMS[key])))
+        out.append((pat, analyzer(SYNONYMS[key])))
     return out
 
 
-def expand(query: str) -> dict[str, float]:
+def expand(query: str, analyzer: Callable[[str], list[str]] = analyze) -> dict[str, float]:
     """
     Query -> {term: bobot}. Kata asli user berbobot 1.0 (dijumlah jika berulang);
     kata dari kamus sinonim berbobot EXPANSION_WEIGHT dan tidak menimpa kata asli.
     """
     weights: dict[str, float] = {}
-    for term in analyze(query):
+    for term in analyzer(query):
         weights[term] = weights.get(term, 0.0) + 1.0
     text = query.lower()
-    for pat, terms in _patterns():
+    for pat, terms in _patterns(analyzer):
         if pat.search(text):
             for term in terms:
                 weights.setdefault(term, EXPANSION_WEIGHT)

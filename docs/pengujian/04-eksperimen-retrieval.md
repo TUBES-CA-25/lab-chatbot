@@ -143,6 +143,7 @@ orang yang tidak melihat kamus.
 
 > **Lanjutan:** retriever hybrid BM25 + sinonim + Gemma diimplementasikan di aplikasi (v2.6.0) dan
 > diuji pada router lengkap di [06-hybrid-gemma.md](06-hybrid-gemma.md).
+> TF-IDF dan BM25 + stemmer Sastrawi dibandingkan di [08-eksperimen-tfidf-sastrawi.md](08-eksperimen-tfidf-sastrawi.md).
 
 ## Cara mengulang
 

@@ -1,10 +1,11 @@
 """
-Eksperimen: membandingkan BM25 vs embedding vs gabungan (hybrid) untuk retrieval.
+Eksperimen: membandingkan TF-IDF vs BM25 (stemmer ringan / Sastrawi) vs embedding vs hybrid.
 
 Jalankan dari folder proyek:
     pip install -r requirements-experiment.txt
-    python -m experiments.retrieval_compare                    # BM25 + model kecil
-    python -m experiments.retrieval_compare --models minilm gemma
+    python -m experiments.retrieval_compare                    # leksikal + model kecil
+    python -m experiments.retrieval_compare --models gemma --cache-dir data/models
+    python -m experiments.retrieval_compare --models           # leksikal saja (tanpa unduhan)
 
 Memakai data/knowledge_base.json (hasil sync asli). Pertanyaan yang menyebut nama
 asisten dibentuk dari data saat dijalankan, jadi tidak ada nama orang di file ini.
@@ -14,17 +15,21 @@ Metrik:
   MRR           : rata-rata 1/peringkat chunk benar pertama (1.0 = selalu nomor 1)
 """
 import argparse
+import math
 import os
+import re
 import statistics
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+from functools import lru_cache, partial
 from typing import Callable
 
 from app.rag.bm25 import BM25Index
 from app.rag.chunks import Chunk, build_chunks
-from app.rag.text import analyze
+from app.rag.synonyms import expand
+from app.rag.text import _URL_OR_EMAIL, analyze
 from app.services import knowledge_base as kb
 
 MODELS = {
@@ -132,9 +137,71 @@ def build_cases(chunks: list[Chunk]) -> list[Case]:
 
 # --- Metode retrieval ---------------------------------------------------------------------------
 
-def bm25_ranker(chunks, synonyms=False):
-    index = BM25Index(chunks)
+def bm25_ranker(chunks, synonyms=False, analyzer=analyze):
+    index = BM25Index(chunks, analyzer=analyzer)
     return lambda q: [h.chunk.id for h in index.search(q, k=len(chunks), synonyms=synonyms)]
+
+
+def sastrawi_analyzer():
+    """analyze() yang sama (tokenisasi, stopword) tetapi stemmer diganti Sastrawi"""
+    from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
+
+    stemmer = StemmerFactory().create_stemmer()
+    return partial(analyze, stemmer=lru_cache(maxsize=None)(stemmer.stem))
+
+
+def _doc_text(c: Chunk) -> str:
+    return f"{c.title} {c.title} {c.text}"   # sama dengan BM25: judul dihitung dua kali
+
+
+class TfIdf:
+    """
+    TF-IDF + cosine similarity (sublinear tf = 1 + log tf, idf = log((1+N)/(1+df)) + 1,
+    vektor dinormalisasi). Sama dengan pengaturan umum scikit-learn TfidfVectorizer.
+    """
+
+    def __init__(self, docs: list[list[str]]):
+        n = len(docs)
+        df = Counter(t for d in docs for t in set(d))
+        self.idf = {t: math.log((1 + n) / (1 + f)) + 1 for t, f in df.items()}
+        self.vecs = [self._vec(Counter(d)) for d in docs]
+
+    def _vec(self, tf: dict[str, float]) -> dict[str, float]:
+        v = {t: (1 + math.log(f)) * self.idf[t] for t, f in tf.items() if f > 0 and t in self.idf}
+        norm = math.sqrt(sum(x * x for x in v.values())) or 1.0
+        return {t: x / norm for t, x in v.items()}
+
+    def rank(self, query_tf: dict[str, float]) -> list[int]:
+        q = self._vec(query_tf)
+        scores = [sum(w * d.get(t, 0.0) for t, w in q.items()) for d in self.vecs]
+        return sorted((i for i, s in enumerate(scores) if s > 0), key=lambda i: -scores[i])
+
+
+def tfidf_ranker(chunks, synonyms=False):
+    """TF-IDF kata, memakai tokenisasi + stemmer yang sama dengan BM25 (perbandingan adil)"""
+    model = TfIdf([analyze(_doc_text(c)) for c in chunks])
+
+    def rank(q):
+        # bobot sinonim 0,7 diperlakukan sebagai frekuensi pecahan (tf < 1 -> log negatif dihindari)
+        terms = expand(q) if synonyms else Counter(analyze(q))
+        tf = {t: (w if w >= 1 else 1 + math.log(1 + w)) for t, w in terms.items()}
+        return [chunks[i].id for i in model.rank(tf)]
+    return rank
+
+
+def _char_ngrams(text: str, lo=3, hi=5) -> list[str]:
+    text = _URL_OR_EMAIL.sub(" ", text.lower())
+    out = []
+    for word in re.findall(r"[a-z0-9_-]+", text):
+        w = f" {word} "
+        out.extend(w[i:i + n] for n in range(lo, hi + 1) for i in range(len(w) - n + 1))
+    return out
+
+
+def tfidf_char_ranker(chunks):
+    """TF-IDF n-gram karakter 3-5: tanpa stemmer & stopword, tahan typo dan imbuhan"""
+    model = TfIdf([_char_ngrams(_doc_text(c)) for c in chunks])
+    return lambda q: [chunks[i].id for i in model.rank(Counter(_char_ngrams(q)))]
 
 
 def embedding_ranker(chunks, model_name, cache_dir):
@@ -196,6 +263,7 @@ def main():
     parser.add_argument("--models", nargs="*", default=["minilm"], choices=list(MODELS))
     parser.add_argument("--cache-dir", default=os.environ.get("FASTEMBED_CACHE_PATH"))
     parser.add_argument("--detail", action="store_true", help="tampilkan hasil per pertanyaan")
+    parser.add_argument("--no-sastrawi", action="store_true", help="lewati varian Sastrawi")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -204,9 +272,23 @@ def main():
     counts = ", ".join(f"{sum(c.group == g for c in cases)} {g}" for g in ("sinonim", "baru", "persis"))
     print(f"Chunk: {len(chunks)} | Pertanyaan uji: {len(cases)} ({counts})\n")
 
-    bm25 = bm25_ranker(chunks)
-    bm25s = bm25_ranker(chunks, synonyms=True)
-    methods = {"BM25": (bm25, 0.0), "BM25+sinonim": (bm25s, 0.0)}
+    def timed(build):
+        t = time.perf_counter()
+        fn = build()
+        return fn, time.perf_counter() - t
+
+    methods = {
+        "TF-IDF": timed(lambda: tfidf_ranker(chunks)),
+        "TF-IDF+sinonim": timed(lambda: tfidf_ranker(chunks, synonyms=True)),
+        "TF-IDF-char": timed(lambda: tfidf_char_ranker(chunks)),
+        "BM25": timed(lambda: bm25_ranker(chunks)),
+        "BM25+sinonim": timed(lambda: bm25_ranker(chunks, synonyms=True)),
+    }
+    if not args.no_sastrawi:
+        sastrawi = sastrawi_analyzer()
+        methods["BM25-Sastrawi"] = timed(lambda: bm25_ranker(chunks, analyzer=sastrawi))
+        methods["BM25-Sastrawi+sinonim"] = timed(lambda: bm25_ranker(chunks, synonyms=True, analyzer=sastrawi))
+    bm25s = methods["BM25+sinonim"][0]
     for key in args.models:
         rank, index_s = embedding_ranker(chunks, MODELS[key], args.cache_dir)
         methods[f"Embedding-{key}"] = (rank, index_s)

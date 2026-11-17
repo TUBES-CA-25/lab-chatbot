@@ -17,6 +17,7 @@ memakai [templat](#templat-dokumen-pengujian-baru) di bawah.
 | 07 | [End-to-end sistem](07-end-to-end.md) | Otomatis (`scripts/e2e_check.py`) + screenshot HP | Lokal, server uvicorn sungguhan, data asli | 13 Nov 2026 | ✅ 72/72 (hybrid) dan 72/72 (BM25 saja) |
 | 08 | [Laporan 15 Nov: TF-IDF dan BM25 + Sastrawi](08-eksperimen-tfidf-sastrawi.md) | Eksperimen + pytest + end-to-end | Lokal, CPU laptop | 15 Nov 2026 | TF-IDF 74% / 93% (dgn sinonim) < BM25 79% / 95%; Sastrawi 81% / 95% tetapi ~10.000× lebih lambat; ✅ 269 test, ✅ e2e 72/72 |
 | 09 | [Eksperimen reranker (cross-encoder)](09-eksperimen-reranker.md) | Eksperimen | Lokal, CPU laptop | 16 Nov 2026 | ❌ Tidak dipakai: 93–95% Hit@1 (tidak lebih baik dari 95–98%), 7–15 detik per pertanyaan |
+| 10 | [Klasifikasi intent (data sintetis + log)](10-klasifikasi-intent.md) | Eksperimen (fine-tune IndoBERT, validasi silang) | Lokal, CPU laptop | 17 Nov 2026 | ⚠️ Belum dipakai: IndoBERT 93% di uji buatan vs matcher 65%, tetapi di log 84% vs 76%; matcher salah di 16/16 pertanyaan jebakan |
 
 ## Menjalankan semua pengujian otomatis
 

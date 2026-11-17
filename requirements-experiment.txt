@@ -2,3 +2,9 @@
 # fastembed kini ada di requirements.txt (dipakai aplikasi untuk mode hybrid)
 # Stemmer bahasa Indonesia berbasis kamus, untuk perbandingan BM25 (docs/pengujian/08)
 Sastrawi==1.0.1
+# Klasifikasi intent (docs/pengujian/10): regresi logistik + fine-tune IndoBERT
+scikit-learn==1.9.1
+transformers==5.23.0
+psutil==7.2.2
+# torch versi CPU (~200 MB) dipasang terpisah agar tidak mengunduh versi CUDA:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu

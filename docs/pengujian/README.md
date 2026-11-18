@@ -18,6 +18,9 @@ memakai [templat](#templat-dokumen-pengujian-baru) di bawah.
 | 08 | [Laporan 15 Nov: TF-IDF dan BM25 + Sastrawi](08-eksperimen-tfidf-sastrawi.md) | Eksperimen + pytest + end-to-end | Lokal, CPU laptop | 15 Nov 2026 | TF-IDF 74% / 93% (dgn sinonim) < BM25 79% / 95%; Sastrawi 81% / 95% tetapi ~10.000× lebih lambat; ✅ 269 test, ✅ e2e 72/72 |
 | 09 | [Eksperimen reranker (cross-encoder)](09-eksperimen-reranker.md) | Eksperimen | Lokal, CPU laptop | 16 Nov 2026 | ❌ Tidak dipakai: 93–95% Hit@1 (tidak lebih baik dari 95–98%), 7–15 detik per pertanyaan |
 | 10 | [Klasifikasi intent (data sintetis + log)](10-klasifikasi-intent.md) | Eksperimen (fine-tune IndoBERT, validasi silang) | Lokal, CPU laptop | 17 Nov 2026 | ⚠️ Belum dipakai: IndoBERT 93% di uji buatan vs matcher 65%, tetapi di log 84% vs 76%; matcher salah di 16/16 pertanyaan jebakan |
+| 11 | [Ketepatan jawaban akhir](11-ketepatan-jawaban.md) | Otomatis (`scripts/answer_accuracy.py`), kunci jawaban dari data | Lokal, server uvicorn sungguhan, data asli | 18 Nov 2026 | ⚠️ 396/432 (92%) di BM25 dan hybrid; 4 kelompok perbaikan dicatat, terbesar ejaan/singkatan nama lab |
+| 12 | [Uji beban](12-uji-beban.md) | Otomatis (`scripts/load_test.py`) | Lokal, CPU laptop, 1 worker | 18 Nov 2026 | ✅ 200 pengguna aktif tanpa error (p95 18 ms BM25, 50 ms hybrid); ⚠️ hybrid boros CPU, sesi tidak pernah dihapus dari memori |
+| 13 | [Penjaga topik Gemma](13-penjaga-topik-gemma.md) | Eksperimen dengan holdout | Lokal, CPU laptop | 18 Nov 2026 | ❌ Belum dipakai: jebakan yang dijawab turun 40 → 25 dari 40, tanpa veto keliru, +33 ms per pertanyaan |
 
 ## Menjalankan semua pengujian otomatis
 
@@ -31,6 +34,10 @@ python -m pytest tests/test_web_build.py -v
 
 # End-to-end: server sungguhan + data asli (sebelum setiap rilis)
 python scripts/e2e_check.py
+
+# Ketepatan jawaban akhir dan uji beban (lokal, butuh data hasil sync asli)
+python scripts/answer_accuracy.py
+python scripts/load_test.py --mode bm25
 
 # Eksperimen retrieval (opsional, butuh data hasil sync asli)
 pip install -r requirements-experiment.txt
@@ -47,7 +54,7 @@ Di GitHub Actions ([deploy.yml](../../.github/workflows/deploy.yml)), job `test`
 |---|---|---|
 | **Set evaluasi dari pertanyaan nyata** | Semua tolok ukur jawaban sejauh ini memakai pertanyaan buatan pengembang (cenderung optimis) | Setelah 2–4 minggu log pertanyaan di production |
 | **Uji di server production** | Latensi, memori, dan perilaku di balik Apache `/chatbot/` belum diukur di VPS sungguhan | Setelah deploy pertama |
-| **Uji beban (load test)** | Server memakai 1 worker uvicorn dan dipakai bersama website ICLabs | Sebelum widget dipasang di semua halaman |
+| **Uji beban di server** | Uji lokal sudah ada ([12](12-uji-beban.md)), tetapi kapasitas VPS yang dipakai bersama website ICLabs belum diukur | Sebelum widget dipasang di semua halaman |
 | **Uji pengguna (UAT)** | Apakah mahasiswa paham jawaban dan tampilan | Bersama tim lab |
 | **Lintas browser** | UI baru dicek di Chrome saja; belum Firefox dan Safari (iOS) | Sebelum rilis widget |
 | **Audit aksesibilitas** | Label, kontras, dan navigasi keyboard baru dicek manual | Opsional |
